@@ -188,7 +188,15 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
             />
           </mesh>
         ))}
-        <Text position={[0, 0.28, 1.25]} fontSize={0.21} color={dark ? '#7dd3fc' : '#0369a1'} anchorX="center">
+        <Text
+          position={[0.82, 1.54, 1.16]}
+          fontSize={0.19}
+          color={dark ? '#7dd3fc' : '#0369a1'}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.014}
+          outlineColor={dark ? '#0f1726' : '#f8fafc'}
+        >
           {`LOAD ${loadW.toFixed(0)} W`}
         </Text>
 
