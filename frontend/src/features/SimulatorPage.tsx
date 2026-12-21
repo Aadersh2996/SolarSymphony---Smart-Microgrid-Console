@@ -90,7 +90,7 @@ export const SimulatorPage: React.FC<Props> = ({
               <select
                 value={speed}
                 onChange={(e) => onChangeSpeed(Number(e.target.value))}
-                className="px-2 py-1 rounded-md text-xs font-mono bg-transparent border border-slate-500/30"
+                className="px-2 py-1 rounded-md text-xs font-mono bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-500/40"
                 aria-label="Replay speed"
               >
                 <option value={1}>1x</option>
@@ -124,7 +124,7 @@ export const SimulatorPage: React.FC<Props> = ({
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as OperatingMode)}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             >
               <option value="scenario">Synthetic Scenario</option>
               <option value="replay">Historical Replay (NIST NZERTF)</option>
@@ -137,7 +137,7 @@ export const SimulatorPage: React.FC<Props> = ({
               <select
                 value={scenarioName}
                 onChange={(e) => setScenarioName(e.target.value)}
-                className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+                className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
               >
                 {scenarios.map((s) => (
                   <option key={s.name} value={s.name}>{s.label}</option>
@@ -150,7 +150,7 @@ export const SimulatorPage: React.FC<Props> = ({
               <select
                 value={split}
                 onChange={(e) => setSplit(e.target.value as 'validation' | 'locked_test')}
-                className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+                className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
               >
                 <option value="locked_test">locked_test (Dec 2015–Feb 2016)</option>
                 <option value="validation">validation (Nov–Dec 2015)</option>
@@ -163,7 +163,7 @@ export const SimulatorPage: React.FC<Props> = ({
             <select
               value={controller}
               onChange={(e) => setController(e.target.value as ControllerName)}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             >
               <option value="adaptive_reserve">adaptive_reserve (Error Blocks)</option>
               <option value="forecast_aware">forecast_aware (15-Step MPC)</option>
@@ -178,7 +178,7 @@ export const SimulatorPage: React.FC<Props> = ({
             <select
               value={agentMode}
               onChange={(e) => setAgentMode(e.target.value as 'centralized' | 'coordinated')}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             >
               <option value="coordinated">Coordinated Multi-Agent (Typed)</option>
               <option value="centralized">Centralized Controller</option>
@@ -193,7 +193,7 @@ export const SimulatorPage: React.FC<Props> = ({
               max={2880}
               value={duration}
               onChange={(e) => setDuration(Number(e.target.value))}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             />
           </label>
 
@@ -217,7 +217,7 @@ export const SimulatorPage: React.FC<Props> = ({
               min={0}
               value={seed}
               onChange={(e) => setSeed(Number(e.target.value))}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             />
           </label>
 
@@ -229,7 +229,7 @@ export const SimulatorPage: React.FC<Props> = ({
               max={1000}
               value={rampLim}
               onChange={(e) => setRampLim(Number(e.target.value))}
-              className="w-full p-2 rounded-md border border-slate-500/30 bg-transparent font-mono"
+              className="w-full p-2 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 font-mono"
             />
           </label>
 

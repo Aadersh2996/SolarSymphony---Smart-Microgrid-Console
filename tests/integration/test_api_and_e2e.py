@@ -71,6 +71,20 @@ def test_api_run_lifecycle_and_duplicate_conflict() -> None:
     assert met.status_code == 200
     assert met.json()["metrics"]["step_count"] == 60
 
+    # Clean up smoke-test run artifacts and SQLite row so pytest leaves no stray clutter
+    import shutil
+    import sqlite3
+    from pathlib import Path
+
+    run_dir = Path("reports/runs") / rid
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+    db_path = Path("experiments/runs.db")
+    if db_path.exists():
+        with sqlite3.connect(str(db_path)) as conn:
+            conn.execute("DELETE FROM runs WHERE run_id = ?", (rid,))
+            conn.commit()
+
 
 def test_serial_adapter_protocol_validation() -> None:
     adapter = ESP32SerialAdapter(max_abs_power_w=400.0)

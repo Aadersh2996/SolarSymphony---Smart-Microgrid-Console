@@ -17,9 +17,26 @@ interface Props {
   metrics: any;
   events: any;
   dark: boolean;
+  activeRunId: string | null;
+  availableRunIds: string[];
+  onSelectRun: (runId: string) => void;
 }
 
-export const FaultsPage: React.FC<Props> = ({ steps, metrics, events, dark }) => {
+export const FaultsPage: React.FC<Props> = ({
+  steps,
+  metrics,
+  events,
+  dark,
+  activeRunId,
+  availableRunIds,
+  onSelectRun,
+}) => {
+  const faultCandidates = [
+    'fault_fault_bias_stuck_stale_chkON',
+    'fault_fault_missing_pv_chkON',
+    'fault_genuine_cloud_vs_fault_chkON',
+  ].filter((id) => availableRunIds.includes(id));
+
   if (!steps.length) {
     return (
       <EmptyState
@@ -37,9 +54,33 @@ export const FaultsPage: React.FC<Props> = ({ steps, metrics, events, dark }) =>
     recovery: r.recovery_streak,
   }));
   const faultEvents = events?.fault_events || [];
+  const hasAnyFault = chartData.some((d) => d.degraded > 0 || d.faultFlag > 0);
 
   return (
     <div className="space-y-5">
+      {!hasAnyFault && (
+        <div className="panel p-4 border-l-4 border-l-cyan-500 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs">
+            <div className="font-semibold text-cyan-400">
+              All sensor checks nominal in run <span className="font-mono">{activeRunId}</span>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Zero faults or degraded steps occurred in this trace (healthy clean baseline). Switch to a real fault-injection run to inspect detection, fallback, and hysteresis recovery:
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {faultCandidates.map((id) => (
+              <button
+                key={id}
+                onClick={() => onSelectRun(id)}
+                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/30 transition"
+              >
+                Open {id.replace('fault_fault_', '').replace('fault_', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3 font-mono">
         <div className="panel p-3">
           <div className="text-[10px] uppercase text-slate-400">Degraded Steps</div>
@@ -82,7 +123,7 @@ export const FaultsPage: React.FC<Props> = ({ steps, metrics, events, dark }) =>
             <AreaChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
               <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" />
-              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={40} />
+              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={40} domain={[0, 1.2]} ticks={[0, 1]} />
               <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Area type="stepAfter" dataKey="degraded" name="Degraded Mode (0/1)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.25} isAnimationActive={false} />

@@ -236,7 +236,7 @@ def get_figure(filename: str) -> FileResponse:
 
 
 @app.get("/runs")
-def list_runs(limit: int = Query(default=60, ge=1, le=200)) -> dict[str, Any]:
+def list_runs(limit: int = Query(default=200, ge=1, le=500)) -> dict[str, Any]:
     records = _store.list_runs(limit=limit)
     out = []
     for r in records:

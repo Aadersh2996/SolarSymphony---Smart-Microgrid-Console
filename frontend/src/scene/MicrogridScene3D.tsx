@@ -130,10 +130,10 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
     <group position={[0, -0.4, 0]}>
       {/* Ground architectural platform */}
       <RoundedBox args={[10.5, 0.24, 6.2]} radius={0.08} position={[0, -0.12, 0]}>
-        <meshStandardMaterial color={dark ? '#0f1724' : '#dce3ed'} roughness={0.85} metalness={0.1} />
+        <meshStandardMaterial color={dark ? '#1b283b' : '#dce3ed'} roughness={0.78} metalness={0.12} />
       </RoundedBox>
       <gridHelper
-        args={[10, 20, dark ? '#1f334f' : '#94a3b8', dark ? '#121d2d' : '#cbd5e1']}
+        args={[10, 20, dark ? '#334e73' : '#94a3b8', dark ? '#203249' : '#cbd5e1']}
         position={[0, 0.01, 0]}
       />
 
@@ -141,9 +141,9 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
       <group position={[0, 0.35, 0.4]} onClick={() => onSelectNode('bus')}>
         <RoundedBox args={[1.1, 0.55, 0.9]} radius={0.06}>
           <meshStandardMaterial
-            color={degraded ? '#4c1d24' : dark ? '#162438' : '#334155'}
-            metalness={0.55}
-            roughness={0.3}
+            color={degraded ? '#6b2030' : dark ? '#2b4263' : '#334155'}
+            metalness={0.45}
+            roughness={0.32}
           />
         </RoundedBox>
         <mesh position={[0, 0.3, 0]}>
@@ -163,8 +163,8 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
       <group position={[-0.2, 0, -1.35]} onClick={() => onSelectNode('load')}>
         <RoundedBox args={[3.4, 1.85, 2.2]} radius={0.08} position={[0, 0.925, 0]}>
           <meshStandardMaterial
-            color={selectedNode === 'load' ? '#253956' : dark ? '#172234' : '#e2e8f0'}
-            roughness={0.65}
+            color={selectedNode === 'load' ? '#3a5780' : dark ? '#2b3e58' : '#e2e8f0'}
+            roughness={0.55}
             metalness={0.18}
           />
         </RoundedBox>
@@ -194,17 +194,17 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
           }}
         >
           <RoundedBox args={[3.2, 0.08, 1.75]} radius={0.02}>
-            <meshStandardMaterial color="#0b1526" metalness={0.8} roughness={0.2} />
+            <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.25} />
           </RoundedBox>
           {[-1.05, -0.35, 0.35, 1.05].map((x) => (
             <mesh key={x} position={[x, 0.05, 0]}>
               <boxGeometry args={[0.62, 0.02, 1.56]} />
               <meshStandardMaterial
-                color={selectedNode === 'pv' ? '#f59e0b' : '#1d4ed8'}
-                emissive="#f59e0b"
-                emissiveIntensity={pvIntensity * 0.9}
-                metalness={0.7}
-                roughness={0.18}
+                color={selectedNode === 'pv' ? '#f59e0b' : '#2563eb'}
+                emissive={pvIntensity > 0.02 ? '#f59e0b' : '#1e3a8a'}
+                emissiveIntensity={pvIntensity > 0.02 ? 0.25 + pvIntensity * 0.85 : 0.22}
+                metalness={0.55}
+                roughness={0.22}
               />
             </mesh>
           ))}
@@ -218,8 +218,8 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
       <group position={[-3.25, 0, 0.65]} onClick={() => onSelectNode('battery')}>
         <RoundedBox args={[1.3, 1.65, 1.15]} radius={0.08} position={[0, 0.825, 0]}>
           <meshStandardMaterial
-            color={selectedNode === 'battery' ? '#17382e' : dark ? '#111c2b' : '#cbd5e1'}
-            metalness={0.45}
+            color={selectedNode === 'battery' ? '#24594a' : dark ? '#24354d' : '#cbd5e1'}
+            metalness={0.4}
             roughness={0.35}
           />
         </RoundedBox>
@@ -352,10 +352,12 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
           dpr={[1, 1.75]}
           style={{ width: '100%', height: '100%' }}
         >
-          <color attach="background" args={[props.dark ? '#090e17' : '#edf2f7']} />
-          <ambientLight intensity={props.dark ? 0.55 : 0.85} />
-          <directionalLight position={[6, 8, 5]} intensity={props.dark ? 1.1 : 1.3} color="#fff7e6" />
-          <pointLight position={[-4, 3, 2]} intensity={0.45} color="#22d3ee" />
+          <color attach="background" args={[props.dark ? '#0f1726' : '#edf2f7']} />
+          <ambientLight intensity={props.dark ? 1.05 : 0.95} />
+          <hemisphereLight args={[props.dark ? '#dbeafe' : '#ffffff', props.dark ? '#1e293b' : '#cbd5e1', 0.85]} />
+          <directionalLight position={[6, 9, 6]} intensity={props.dark ? 1.65 : 1.35} color="#fff8eb" />
+          <directionalLight position={[-6, 5, -4]} intensity={0.75} color="#7dd3fc" />
+          <pointLight position={[0, 4, 4]} intensity={0.65} color="#f8fafc" />
           <MicrogridRig {...props} />
           <ContactShadows position={[0, -0.42, 0]} opacity={0.35} scale={12} blur={2.4} far={5} />
           <OrbitControls enablePan={false} minDistance={4.5} maxDistance={13} maxPolarAngle={Math.PI / 2.15} />

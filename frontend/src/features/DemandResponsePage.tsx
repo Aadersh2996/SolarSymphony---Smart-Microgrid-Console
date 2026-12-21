@@ -16,10 +16,23 @@ interface Props {
   steps: StepRow[];
   metrics: any;
   dark: boolean;
+  activeRunId: string | null;
+  availableRunIds: string[];
+  onSelectRun: (runId: string) => void;
 }
 
-export const DemandResponsePage: React.FC<Props> = ({ steps, metrics, dark }) => {
+export const DemandResponsePage: React.FC<Props> = ({
+  steps,
+  metrics,
+  dark,
+  activeRunId,
+  availableRunIds,
+  onSelectRun,
+}) => {
   const dr = metrics?.demand_response;
+  const drCandidates = ['dr_demo_flexible_pump_beneficial', 'dr_demo_flexible_pump_no_benefit'].filter((id) =>
+    availableRunIds.includes(id)
+  );
   if (!steps.length) {
     return (
       <EmptyState
@@ -33,11 +46,35 @@ export const DemandResponsePage: React.FC<Props> = ({ steps, metrics, dark }) =>
     step: r.step,
     deficitW: r.deficit_peak_w,
     flexW: r.flexible_load_w,
-    deferred: r.deferred_tasks ? 20 : 0,
+    deferred: r.deferred_tasks ? 15 : 0,
   }));
+  const hasAnySignal = data.some((d) => d.deficitW > 0 || d.flexW > 0 || d.deferred > 0);
 
   return (
     <div className="space-y-5">
+      {(!dr || !hasAnySignal) && (
+        <div className="panel p-4 border-l-4 border-l-amber-500 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs">
+            <div className="font-semibold text-amber-400">
+              No DR tasks or forecast deficits in run <span className="font-mono">{activeRunId}</span>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              This run was executed with flexible-load scheduling disabled (`enable_dr=false`) or without a binding grid import cap, so both series are flat at 0 W. Load a real DR scenario below:
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {drCandidates.map((id) => (
+              <button
+                key={id}
+                onClick={() => onSelectRun(id)}
+                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 transition"
+              >
+                Open {id.replace('dr_demo_', '')}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 font-mono">
         <div className="panel p-3">
           <div className="text-[10px] uppercase text-slate-400">Tasks Completed</div>
@@ -73,11 +110,12 @@ export const DemandResponsePage: React.FC<Props> = ({ steps, metrics, dark }) =>
             <AreaChart data={data}>
               <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
               <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" />
-              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="W" width={50} />
+              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="W" width={54} domain={[0, hasAnySignal ? 'auto' : 50]} />
               <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Area type="monotone" dataKey="deficitW" name="Projected Deficit Peak (W)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.18} isAnimationActive={false} />
               <Area type="stepAfter" dataKey="flexW" name="Active Flexible Load (W)" stroke="#10b981" fill="#10b981" fillOpacity={0.3} isAnimationActive={false} />
+              <Area type="stepAfter" dataKey="deferred" name="Task Deferred (flag)" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.22} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>

@@ -30,7 +30,7 @@ export const api = {
       `/models/preview/${target}?limit=${limit}`
     ),
   experiments: () => fetchJSON<{ summary: any; daily_rows: any[]; figures: string[] }>('/experiments'),
-  runs: (limit = 60) => fetchJSON<{ runs: RunSummary[] }>(`/runs?limit=${limit}`),
+  runs: (limit = 250) => fetchJSON<{ runs: RunSummary[] }>(`/runs?limit=${limit}`),
   runDetail: (runId: string) => fetchJSON<any>(`/runs/${encodeURIComponent(runId)}`),
   runSeries: (runId: string, limit = 1440) =>
     fetchJSON<{ run_id: string; total_rows: number; rows: StepRow[] }>(

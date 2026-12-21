@@ -77,7 +77,7 @@ export const App: React.FC = () => {
 
   const refreshMeta = useCallback(async () => {
     try {
-      const [h, sc, rs] = await Promise.all([api.health(), api.scenarios(), api.runs(60)]);
+      const [h, sc, rs] = await Promise.all([api.health(), api.scenarios(), api.runs(250)]);
       setHealth(h);
       setScenarios(sc.scenarios);
       setRuns(rs.runs);
@@ -85,6 +85,8 @@ export const App: React.FC = () => {
       setBannerError(null);
       if (!activeRunId && rs.runs.length > 0) {
         const preferred =
+          rs.runs.find((r) => r.run_id === 'cmp_day00_adaptive_reserve' && r.status === 'completed') ||
+          rs.runs.find((r) => r.run_id === 'dr_demo_flexible_pump_beneficial' && r.status === 'completed') ||
           rs.runs.find((r) => r.status === 'completed' && r.mode === 'replay') ||
           rs.runs.find((r) => r.status === 'completed') ||
           rs.runs[0];
@@ -108,10 +110,20 @@ export const App: React.FC = () => {
         api.runSeries(runId, 1440),
         api.runMetrics(runId).catch(() => null),
       ]);
-      setSteps(ser.rows || []);
+      const rows = ser.rows || [];
+      setSteps(rows);
       setMetrics(met?.metrics || null);
       setEvents(met?.events || null);
-      setCurrentStepIdx(Math.max(0, (ser.rows?.length || 1) - 1));
+      // Default to peak-solar active step so 3D scene immediately shows live PV, battery & grid flows
+      let bestIdx = Math.max(0, rows.length - 1);
+      let maxPv = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if ((rows[i].pv_w || 0) > maxPv) {
+          maxPv = rows[i].pv_w || 0;
+          bestIdx = i;
+        }
+      }
+      setCurrentStepIdx(maxPv > 5 ? bestIdx : Math.floor(rows.length / 2));
     } catch (e: any) {
       setBannerError(`Failed loading run ${runId}: ${e?.message}`);
     }
@@ -179,7 +191,20 @@ export const App: React.FC = () => {
   const activeStep = steps[currentStepIdx] || steps[steps.length - 1] || null;
 
   return (
-    <div className={`min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
+    <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
+      {/* Full-site Dark / Light Background Artwork (cropped from frontend/bg/) */}
+      <div
+        className="app-bg-layer"
+        style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 1 : 0 }}
+        aria-hidden="true"
+      />
+      <div
+        className="app-bg-layer"
+        style={{ backgroundImage: "url('/bg-light.jpg')", opacity: dark ? 0 : 1 }}
+        aria-hidden="true"
+      />
+      <div className="app-bg-scrim" aria-hidden="true" />
+
       {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-60 panel rounded-none border-y-0 border-l-0 flex flex-col transition-transform lg:static lg:translate-x-0 ${
@@ -235,7 +260,7 @@ export const App: React.FC = () => {
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-14 px-4 panel rounded-none border-x-0 border-t-0 flex items-center justify-between gap-3 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -250,14 +275,32 @@ export const App: React.FC = () => {
               <select
                 value={activeRunId || ''}
                 onChange={(e) => setActiveRunId(e.target.value)}
-                className="hidden sm:block max-w-[230px] px-2.5 py-1 rounded-md border border-slate-500/30 bg-transparent text-[11px] font-mono truncate"
+                className="hidden sm:block max-w-[300px] px-2.5 py-1.5 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 text-[11px] font-mono truncate focus:ring-1 focus:ring-cyan-400"
                 aria-label="Select simulation run"
               >
-                {runs.map((r) => (
-                  <option key={r.run_id} value={r.run_id}>
-                    {r.run_id} ({r.status})
-                  </option>
-                ))}
+                {(() => {
+                  const drRuns = runs.filter((r) => r.run_id.startsWith('dr_') || (r.scenario_name || '').includes('pump'));
+                  const faultRuns = runs.filter((r) => r.run_id.startsWith('fault_') || (r.scenario_name || '').includes('fault') || (r.scenario_name || '').includes('genuine_cloud'));
+                  const cmpRuns = runs.filter((r) => r.run_id.startsWith('cmp_') || r.run_id.startsWith('agent_') || r.run_id.startsWith('ablation_'));
+                  const scenRuns = runs.filter((r) => r.run_id.startsWith('scen_') && !drRuns.includes(r) && !faultRuns.includes(r));
+                  const used = new Set([...drRuns, ...faultRuns, ...cmpRuns, ...scenRuns].map((r) => r.run_id));
+                  const otherRuns = runs.filter((r) => !used.has(r.run_id));
+                  const renderOpts = (arr: RunSummary[]) =>
+                    arr.map((r) => (
+                      <option key={r.run_id} value={r.run_id}>
+                        {r.run_id} ({r.status})
+                      </option>
+                    ));
+                  return (
+                    <>
+                      {drRuns.length > 0 && <optgroup label="Demand Response / Flexible Tasks">{renderOpts(drRuns)}</optgroup>}
+                      {faultRuns.length > 0 && <optgroup label="Fault Injection & Recovery">{renderOpts(faultRuns)}</optgroup>}
+                      {cmpRuns.length > 0 && <optgroup label="Locked-Test Historical Replay">{renderOpts(cmpRuns)}</optgroup>}
+                      {scenRuns.length > 0 && <optgroup label="Synthetic Stress Scenarios">{renderOpts(scenRuns)}</optgroup>}
+                      {otherRuns.length > 0 && <optgroup label="Sensitivity Sweep & Other Runs">{renderOpts(otherRuns)}</optgroup>}
+                    </>
+                  );
+                })()}
               </select>
             )}
           </div>
@@ -335,9 +378,26 @@ export const App: React.FC = () => {
               onScrub={setCurrentStepIdx}
             />
           )}
-          {page === 'dr' && <DemandResponsePage steps={steps} metrics={metrics} dark={dark} />}
+          {page === 'dr' && (
+            <DemandResponsePage
+              steps={steps}
+              metrics={metrics}
+              dark={dark}
+              activeRunId={activeRunId}
+              availableRunIds={runs.map((r) => r.run_id)}
+              onSelectRun={setActiveRunId}
+            />
+          )}
           {page === 'faults' && (
-            <FaultsPage steps={steps} metrics={metrics} events={events} dark={dark} />
+            <FaultsPage
+              steps={steps}
+              metrics={metrics}
+              events={events}
+              dark={dark}
+              activeRunId={activeRunId}
+              availableRunIds={runs.map((r) => r.run_id)}
+              onSelectRun={setActiveRunId}
+            />
           )}
           {page === 'experiments' && <ExperimentsPage dark={dark} />}
           {page === 'data' && <DataModelsPage />}
