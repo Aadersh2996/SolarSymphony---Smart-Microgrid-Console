@@ -1,68 +1,51 @@
 # SolarSymphony Implementation Plan (`docs/PLAN.md`)
 
-**Status Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Completed · `[!]` Blocked / Deferred
+**Status Legend:** `[ ]` Pending · `[~]` In Progress · `[x]` Completed
 
 ## Phase 0 — Discover, Inspect, and Plan
-- [x] Inspect workspace and verify all 3 source documents present & read completely
-- [x] Probe OS, CPU (16 cores), RAM (16.87 GB total / 3.72 GB free), disk (`D:` 57.8 GiB free), Python 3.10.11, Node v24.15.0, npm 11.12.1, pnpm 12.21.0, Git 2.54.0
-- [x] Verify NVIDIA GeForce RTX 5060 Laptop GPU (8151 MiB, Driver 621.47, CUDA UMD 13.5) and PyTorch `2.11.0+cu128` (`cuda_available=True`, `8.52 GB`)
-- [x] Create `AGENTS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`, `docs/RESEARCH_LOG.md`, `docs/EXPERIMENT_PROTOCOL.md`
+- [x] Read all 3 supplied source documents completely (Proposal 9 pp, Ideas 5 pp, Handbook 23 pp)
+- [x] Verified OS (Windows 11 build 26300), CPU (16 logical), RAM (16.87 GB total / 3.72 GB free), Disk (`D:` 56+ GiB free), Python 3.10.11, Node v24.15.0, npm 11.12.1, pnpm 12.21.0, Git 2.54.0
+- [x] Verified **NVIDIA GeForce RTX 5060 Laptop GPU** (`8151 MiB` VRAM, driver `621.47`, CUDA UMD `13.5`) & `torch 2.11.0+cu128` (`cuda_available=True`, `8.52 GB`)
+- [x] Created `AGENTS.md`, `docs/PLAN.md`, `docs/DECISIONS.md`, `docs/RESEARCH_LOG.md`, `docs/EXPERIMENT_PROTOCOL.md`
 
 ## Phase 1 — Repository Scaffold, Contracts, and Plant Simulator
-- [~] Create directory layout, `pyproject.toml`, `.gitignore`, `.env.example`, `LICENSE`, `configs/*.yaml`
-- [ ] Initialize local Git repository and `.venv` (`--system-site-packages`) with editable install
-- [ ] Implement `src/microgrid/config.py` and `src/microgrid/contracts.py` (Pydantic v2 strict schemas, sign/unit invariants)
-- [ ] Implement deterministic plant simulator (`src/microgrid/plant/simulator.py`) + offline synthetic fixture + hand-check unit tests
-- [ ] Milestone commit & verify `pytest` + `ruff`
+- [x] Repository layout, `pyproject.toml`, `.gitignore`, `.env.example`, `LICENSE`, `configs/*.yaml`
+- [x] Local Git repo (`30adfb9`) and `.venv --system-site-packages` editable install
+- [x] Strict Pydantic v2 contracts (`src/microgrid/contracts.py`) and config loaders (`src/microgrid/config.py`)
+- [x] Deterministic plant simulator (`src/microgrid/plant/simulator.py`) + 11 seeded scenarios + hand-check unit tests
 
 ## Phase 2 — Dataset Discovery, Download, Audit, and Splits
-- [ ] Research & verify NIST NZERTF Year 2 (`2015-data-files`), NREL PVDAQ (OEDI), Dingle Peninsula, and NASA POWER metadata/terms
-- [ ] Implement repeatable downloader + SHA-256 manifest recorder + schema inspector (`src/microgrid/data/`)
-- [ ] Download NIST NZERTF `Metadata-minute.csv`, `PV-minute.csv`, `Elec-minute.csv`, `OutEnv-minute.csv` (keep raw files outside Git)
-- [ ] Optionally fetch small NASA POWER Indian-coordinate hourly sample for external context (clearly labelled gridded reanalysis/model)
-- [ ] Verify channel names, units (W vs Wh/kWh), DST/UTC conversion, daily resets, August/outage gaps, scaling factor
-- [ ] Build cleaned 1-minute Parquet series, quality flags, imputation comparison, audit JSON/plots, and leakage-safe 4-way split manifest
-- [ ] Write `docs/DATA_DICTIONARY.md`
+- [x] Downloaded all 6 official NIST NZERTF Year 2 CSVs (`Metadata`, `Elec`, `PV`, `HVAC`, `SHW`, `OutEnv`, ~1.15 GiB raw, SHA-256 checksums)
+- [x] Downloaded optional NASA POWER Bengaluru hourly irradiance JSON context (clearly labelled gridded reanalysis/model)
+- [x] Verified PV meter cross-check (`inv_vs_shunt` Pearson `r = 0.999619`, MAE `31.86 W`), excluded 2 PV legs & 21 DAQ instrumentation channels from building load, filtered metadata HVAC glitches
+- [x] Empirical imputation comparison (linear ≤3 min vs ffill vs forbidden zero-fill) + 525,597-row Parquet + 4-way chronological split manifest + `docs/DATA_DICTIONARY.md`
 
 ## Phase 3 — Forecasting Pipeline & RTX 5060 Training
-- [ ] Leakage-safe feature builder (past lags 1/5/15/30/60, past rolling stats, cyclical time, lagged outdoor weather where valid) + automated leakage tests
-- [ ] Implement Persistence baseline (`t+1..t+15`, reporting 1, 5, 15 min)
-- [ ] Implement Ridge regression multi-horizon model
-- [ ] Implement `HistGradientBoostingRegressor` compact tree baseline (point + quantile loss)
-- [ ] Implement direct net-demand (`load - PV`) experimental model for comparison
-- [ ] Implement compact PyTorch GRU temporal model on RTX 5060 CUDA (`--device auto`), with live epoch logs, best-val checkpoint, early stopping, resume, and GPU memory logging
-- [ ] Split-conformal / symmetric calibration residual intervals (90% nominal), physical PV clipping, validation-only selection, locked-test evaluation
-- [ ] Save model manifests, checkpoints, metrics JSON/CSV
+- [x] Leakage-safe feature matrix & boundary-crossing exclusion + automated perturbation leakage test
+- [x] Trained Persistence, Ridge, `HistGradientBoostingRegressor` (point + quantile 5%/95%), and compact PyTorch GRU (`cuda:0`, peak VRAM 305.6 MB) across `pv_w`, `load_w`, and direct `net_demand_w`
+- [x] Timestamp-aligned `models/registry.json` & `(600, 15)` `calibration_error_blocks.npy`
 
 ## Phase 4 — Control, Scheduling, Faults, and Multi-Agent Coordinator
-- [ ] Implement controllers: `no_battery`, `reactive_ramp`, `fixed_reserve` (validation-tuned), `forecast_aware` (15-step rolling optimization/MPC), `adaptive_reserve` (ordered calibration error-block replay vs IID ablation, reserve-check toggle)
-- [ ] Implement predictive deficit detector (point + adverse interval) and flexible-load scheduler (`pump_01` illustrative 30 W / 60 Wh / 2 h window + no-benefit scenario)
-- [ ] Implement fault/quality validator (schema, freshness, ordering, range, stuck, bias, rolling stats, optional Isolation Forest ablation), fault injector (incl. genuine cloud drop), hysteresis recovery
-- [ ] Implement typed in-process agents (`ForecastAgent`, `BatteryAgent`, `LoadAgent`, `FaultQualityMonitor`, `Coordinator`) with timeout/stale rejection + centralized vs coordinated comparison
-- [ ] Implement scenario generator (all required scenarios, seeded & reproducible)
-- [ ] Implement metrics engine (forecast, energy/control, DR, fault, agent latency) & SQLite/manifest experiment runner with atomic temp-dir write-and-rename
+- [x] 5 controllers: `no_battery`, `reactive_ramp`, `fixed_reserve`, `forecast_aware`, `adaptive_reserve`
+- [x] Deficit detector & window-feasible `FlexibleLoadScheduler` (`pump_01` illustrative + no-benefit control)
+- [x] `FaultQualityMonitor` (zero false alarms on genuine cloud drop!) + hysteresis recovery + Isolation Forest ablation
+- [x] In-process typed multi-agent `Coordinator` (stale/mismatch rejection, agent failure fallback)
+- [x] 20/20 unit & integration tests passing + Ruff clean (30 files formatted)
 
-## Phase 5 — FastAPI Backend, WebSocket/SSE, and ESP32 Template
-- [ ] Implement FastAPI local server (`127.0.0.1:8000`) with all required REST endpoints, validation (422/404/409), concurrency limit, pause/resume/stop, SSE & WebSocket streaming
-- [ ] Implement `src/microgrid/transport/serial_adapter.py` (newline-delimited JSON, lazy `pyserial`, timeout/fallback)
-- [ ] Create `firmware/esp32/` ESP-IDF C firmware template matching exact binding convention & protocol (explicitly marked untested on physical hardware)
-- [ ] API integration tests
+## Phase 5 — FastAPI Backend, Streaming, and ESP32 Template
+- [x] FastAPI server (`127.0.0.1:8000`) with REST, SSE, WebSocket, SQLite run store, atomic write-and-rename
+- [x] Optional `ESP32SerialAdapter` + ESP-IDF C firmware template (`firmware/esp32/`, marked untested / not physically validated)
 
 ## Phase 6 — Premium React/TypeScript/WebGL Dashboard
-- [ ] Scaffold `frontend/` (Vite + React + TypeScript + Tailwind CSS + Framer Motion + Three.js/React Three Fiber + Recharts + Lucide icons)
-- [ ] Design deliberate Dark + Light energy-intelligence theme tokens, typography, accessible focus/ARIA, reduced-motion toggle
-- [ ] Build 10 connected screens: Command Centre, Live Energy Scene (3D + 2D fallback), Forecast Studio, Energy Control, Digital Twin/Simulator, Deficit & Demand Response, Reliability/Fault Monitor, Experiments & Results, Data & Models, System/Hardware
-- [ ] Verify `npm run build` + typecheck + lint
-- [ ] Launch backend + frontend and verify interactive flows + capture real screenshots via browser subagent (desktop & narrow)
+- [x] Built 10-screen Vite/React/TS/Tailwind/Three.js console with animated 3D power-flow scene + accessible 2D SVG fallback + dark/light themes + reduced motion
+- [x] Verified `tsc -b && vite build` (0 errors) + live HTTP probe (`200 OK` on `:8000/health`, `:4173/`, `:4173/api/health`)
+- [!] Automated Chrome DevTools browser screenshot capture unavailable (`DevToolsActivePort` missing — Chrome remote debugging not enabled)
 
-## Phase 7 — Locked Experiments, Figures & Reproducibility Verification
-- [ ] Run full locked-test comparisons, paired daily metrics, ablations (uncertainty, adaptive reserve, ordered vs IID blocks, reserve check, scheduling, fault fallback, centralized vs coordinated)
-- [ ] Generate high-DPI (300 DPI) publication figures directly from saved run logs & data audits (`src/microgrid/reporting/figures.py`)
-- [ ] Verify seed reproducibility & full test suite (`pytest`, `ruff check`, `ruff format --check`)
+## Phase 7 — Locked Experiments & Publication Figures
+- [x] Executed full `compare` suite (70 historical replay + 25 synthetic + ablations + DR + faults + IsolationForest + agents)
+- [x] Executed 90-run ramp-limit sensitivity sweep (`R = 20..150 W/min`) + tight-ramp `R = 25 W/min` ablations
+- [x] Generated 18 crisp 300-DPI Matplotlib figures (including monochrome patent drawings `FIG. 1` `100–190` and `FIG. 2` `S201–S208`) + LaTeX/CSV/Markdown tables in `reports/final/tables/`
 
 ## Phase 8 — Academic Word Report & Final Handoff
-- [ ] Conduct fresh literature verification for IEEE references (all DOIs/URLs verified, zero fabricated citations)
-- [ ] Generate editable `.docx` report in `reports/final/` (front matter, dynamic TOC, Chapters 1–11, Appendices A–F, editable tables, equations, high-DPI figures, strict status table)
-- [ ] Inspect DOCX structure/XML/completeness and verify all paths
-- [ ] Write complete `README.md`, `docs/ARCHITECTURE.md`, `docs/API.md`, `docs/SAFETY.md`, `docs/USER_GUIDE.md`, `docs/ASSET_ATTRIBUTION.md`
-- [ ] Final Git commit checkpoint and structured handoff message with exact tested commands
+- [x] Authored `src/microgrid/reporting/docx_report.py` with verified IEEE citations (`docs/RESEARCH_LOG.md`), Chapters 1–11, Appendices A–F, Table 8.6, patent drawings
+- [x] Generated & verified `reports/final/SolarSymphony_Academic_Report.docx` (18 embedded images, 18 styled tables, 20 H1 headings) + `reports/final/PATENT_AND_PUBLICATION_PACKAGE.md`

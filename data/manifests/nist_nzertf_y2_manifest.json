@@ -1,0 +1,46 @@
+{
+  "dataset_name": "nist_nzertf_year2",
+  "portal_url": "https://pages.nist.gov/netzero/data.html",
+  "s3_base_url": "https://s3.amazonaws.com/nist-netzero/2015-data-files",
+  "source_timezone": "America/New_York",
+  "license_terms": "U.S. Government public domain (NIST); citation requested.",
+  "retrieved_utc": "2026-12-21T15:57:34.640669+00:00",
+  "files": [
+    {
+      "key": "metadata",
+      "filename": "Metadata-minute.csv",
+      "local_path": "data/raw/nist_nzertf_y2/Metadata-minute.csv",
+      "source_url": "https://s3.amazonaws.com/nist-netzero/2015-data-files/Metadata-minute.csv",
+      "status": "cached",
+      "size_bytes": 65532,
+      "sha256": "f42a9bffb541422bacf2f543d63b962c579c51ad3713104205790a5286d7a83a"
+    },
+    {
+      "key": "elec",
+      "filename": "Elec-minute.csv",
+      "local_path": "data/raw/nist_nzertf_y2/Elec-minute.csv",
+      "source_url": "https://s3.amazonaws.com/nist-netzero/2015-data-files/Elec-minute.csv",
+      "status": "downloaded",
+      "size_bytes": 744373989,
+      "sha256": "1b5000ccecc055b22da0dec0a3111741d4151aef803740b740b246ea2d1bb2ce"
+    },
+    {
+      "key": "pv",
+      "filename": "PV-minute.csv",
+      "local_path": "data/raw/nist_nzertf_y2/PV-minute.csv",
+      "source_url": "https://s3.amazonaws.com/nist-netzero/2015-data-files/PV-minute.csv",
+      "status": "downloaded",
+      "size_bytes": 303750719,
+      "sha256": "aedb411423b3e4d197f47d210292bd3528e0d58cb919397c89935474e3aa3a04"
+    },
+    {
+      "key": "weather",
+      "filename": "OutEnv-minute.csv",
+      "local_path": "data/raw/nist_nzertf_y2/OutEnv-minute.csv",
+      "source_url": "https://s3.amazonaws.com/nist-netzero/2015-data-files/OutEnv-minute.csv",
+      "status": "downloaded",
+      "size_bytes": 35990279,
+      "sha256": "66318922dcb3774981ab156dee58b4dcbec43ceba726696707ad25cd60262f80"
+    }
+  ]
+}

@@ -24,8 +24,8 @@ selected_columns:
 # Optional uniform scaling factor to map full-house power (~10 kW PV) down to the 500 Wh / 400 W
 # building-scale simulation rig. Raw unscaled physical columns are preserved alongside scaled ones.
 # 0.05 maps ~8 kW peak PV -> ~400 W peak PV, matching the 400 W battery inverter assumption.
-scale_factor: 0.05
-scale_rationale: "Uniform scaling factor 0.05 preserves PV-to-load ratio while mapping residential peak (~8 kW) to the 400 W / 500 Wh simulation rig assumption. Raw unscaled values are preserved in raw columns."
+scale_factor: 0.04
+scale_rationale: "Uniform scaling factor 0.04 preserves PV-to-load ratio while mapping NIST NZERTF ~10.28 kW peak PV down to ~411.4 W peak PV, matching the 400 W / 500 Wh simulation rig assumption. Raw unscaled values are preserved in pv_w_raw and load_w_raw."
 imputation:
   policy: short_gap_linear
   max_gap_minutes: 3

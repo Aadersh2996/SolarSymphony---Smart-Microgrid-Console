@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\caption{Fault-injection detection and recovery evaluation (labels withheld from detector).}
+\label{tab:fault_matrix}
+\begin{tabular}{llrrrr}
+\hline
+RunOrDetector & ChecksOn & Recall & FAR & Precision & MeanRecoverySteps \\
+\hline
+fault\_fault\_missing\_pv\_chkON & True & 1.0 & 0.0 & 1.0 & 0.0 \\
+fault\_fault\_missing\_pv\_chkOFF & False & 0.0 & 0.0 & None & 0.0 \\
+fault\_fault\_bias\_stuck\_stale\_chkON & True & 0.7805 & 0.0 & 1.0 & 0.0 \\
+fault\_fault\_bias\_stuck\_stale\_chkOFF & False & 0.0 & 0.0 & None & 0.0 \\
+fault\_genuine\_cloud\_vs\_fault\_chkON & True & None & 0.0 & None & None \\
+fault\_genuine\_cloud\_vs\_fault\_chkOFF & False & None & 0.0 & None & None \\
+IsolationForest\_ablation & N/A & 0.0 & 0.0528 & 0.0 & 0.0 \\
+\hline
+\end{tabular}
+\end{table}

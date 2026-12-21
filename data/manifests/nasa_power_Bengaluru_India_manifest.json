@@ -1,0 +1,16 @@
+{
+  "dataset_name": "nasa_power_Bengaluru_India",
+  "source_url": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_SW_DWN,T2M,WS10M,RH2M&community=RE&longitude=77.5946&latitude=12.9716&start=20240101&end=20241231&format=JSON",
+  "portal_url": "https://power.larc.nasa.gov/",
+  "data_nature": "Hourly gridded satellite/reanalysis model output (CERES/MERRA-2), NOT local pyranometer sensor.",
+  "location_name": "Bengaluru_India",
+  "latitude": 12.9716,
+  "longitude": 77.5946,
+  "temporal_resolution": "hourly",
+  "license_terms": "Public domain / open NASA Earth data; requested acknowledgment.",
+  "retrieved_utc": "2026-12-21T15:58:22.557882+00:00",
+  "status": "downloaded",
+  "local_path": "data/raw/nasa_power/Bengaluru_India_20240101_20241231_hourly.json",
+  "size_bytes": 650970,
+  "sha256": "1ee2c4d360a8a48fa3ed6dd46769be42b940dc97b2407c21f6b62bc47dc384a5"
+}

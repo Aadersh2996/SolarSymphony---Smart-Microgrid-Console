@@ -1,0 +1,23 @@
+\begin{table}[t]
+\centering
+\caption{Locked-test forecasting performance across horizons (NIST NZERTF Year 2, x0.04 scaled; * = validation winner).}
+\label{tab:forecast_ladder}
+\begin{tabular}{llrrrrrrrr}
+\hline
+Target & Model & ValRMSE(W) & TestMAE(W) & TestRMSE(W) & h1RMSE & h5RMSE & h15RMSE & PICP90 & MPIW(W) \\
+\hline
+pv\_w & persistence & 21.23 & 6.12 & 23.54 & 15.12 & 21.40 & 28.24 & 93.6\% & 26.85 \\
+pv\_w & ridge & 19.43 & 8.68 & 21.65 & 13.87 & 19.84 & 25.65 & 93.8\% & 36.28 \\
+pv\_w & hgb & 18.89 & 6.96 & 21.80 & 15.71 & 20.55 & 24.76 & 94.4\% & 39.47 \\
+pv\_w* & gru & 18.50 & 7.50 & 21.48 & 15.39 & 19.84 & 24.83 & 93.4\% & 35.15 \\
+load\_w & persistence & 29.42 & 19.35 & 41.02 & 19.18 & 37.25 & 47.81 & 79.8\% & 70.62 \\
+load\_w & ridge & 26.28 & 20.17 & 33.38 & 18.12 & 32.03 & 37.05 & 84.0\% & 61.93 \\
+load\_w & hgb & 20.79 & 15.67 & 27.51 & 15.92 & 26.81 & 30.73 & 81.5\% & 47.01 \\
+load\_w* & gru & 20.45 & 15.30 & 28.19 & 17.29 & 27.19 & 31.43 & 84.1\% & 48.73 \\
+net\_demand\_w & persistence & 36.44 & 23.88 & 47.61 & 24.43 & 43.14 & 55.98 & 87.1\% & 102.62 \\
+net\_demand\_w & ridge & 33.27 & 24.35 & 40.12 & 22.86 & 37.93 & 45.55 & 89.9\% & 102.91 \\
+net\_demand\_w & hgb & 29.52 & 20.73 & 36.12 & 22.08 & 33.97 & 41.12 & 90.4\% & 89.10 \\
+net\_demand\_w* & gru & 29.00 & 21.13 & 37.48 & 23.45 & 35.43 & 42.63 & 89.6\% & 90.28 \\
+\hline
+\end{tabular}
+\end{table}
