@@ -1,0 +1,58 @@
+config_version: 1
+default_controller: adaptive_reserve
+plant_config: configs/plant.yaml
+controllers:
+  no_battery:
+    description: "Zero battery dispatch baseline (untreated grid exchange)."
+  reactive_ramp:
+    description: "Immediate net-demand ramp-limited controller."
+  fixed_reserve:
+    description: "Ramp-limited controller with fixed SOC reserve margins selected on validation split."
+    discharge_reserve_wh: 35.0
+    charge_headroom_wh: 35.0
+  forecast_aware:
+    description: "15-step rolling-horizon constrained planner using forecast point estimates and explicit weights."
+    weight_ramp_exceedance: 10.0
+    weight_battery_throughput: 0.05
+    weight_soc_deviation: 0.15
+    target_soc: 0.50
+    use_uncertainty_margin: true
+  adaptive_reserve:
+    description: "Calibration ordered forecast-error block replay estimating directional discharge reserve and charge headroom."
+    reserve_percentile: 0.90
+    error_block_mode: ordered # "ordered" or "iid" for ablation
+    enable_reserve_check: true
+    smoothing_strength: 0.65
+    fallback_policy: reactive_ramp
+deficit_and_dr:
+  enabled: true
+  adverse_quantile_source: upper_net_demand
+  default_grid_import_cap_w: 450.0
+  allow_critical_interruption: false
+  illustrative_tasks:
+    - id: pump_01
+      name: "Illustrative Water Pump (Simulated)"
+      power_w: 30.0
+      energy_wh: 60.0
+      earliest_step: 60
+      deadline_step: 360
+      priority: flexible
+      interruptible: true
+      illustrative: true
+fault_tolerance:
+  max_staleness_seconds: 120
+  recovery_consecutive_valid: 5
+  rolling_window_steps: 30
+  z_score_threshold: 5.5
+  stuck_repeat_limit: 10
+  max_ramp_pv_w_per_min: 1000.0
+  max_ramp_load_w_per_min: 1500.0
+  fallback_on_required_fault: reactive_ramp
+  fallback_on_invalid_state: zero_battery
+  enable_isolation_forest_ablation: true
+agents:
+  mode: coordinated # "centralized" or "coordinated"
+  timeout_ms: 250.0
+  reject_stale_step: true
+  reject_mismatched_run_id: true
+  on_agent_failure: zero_battery

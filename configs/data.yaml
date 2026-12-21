@@ -1,0 +1,56 @@
+config_version: 1
+dataset_name: nist_nzertf_year2
+source_url: https://pages.nist.gov/netzero/data.html
+s3_base_url: https://s3.amazonaws.com/nist-netzero/2015-data-files
+files:
+  metadata: Metadata-minute.csv
+  elec: Elec-minute.csv
+  pv: PV-minute.csv
+  weather: OutEnv-minute.csv
+raw_dir: data/raw/nist_nzertf_y2
+processed_dir: data/processed
+manifest_path: data/manifests/nist_nzertf_y2_manifest.json
+source_timezone: America/New_York
+step_seconds: 60
+# Exact column mapping is confirmed during `data inspect` before final preparation.
+# Placeholder null values cause the preparer to auto-detect from Metadata-minute.csv and verify units.
+selected_columns:
+  timestamp: null
+  pv_w: null
+  load_w: null
+  irradiance_wm2: null
+  ambient_temp_c: null
+  wind_speed_ms: null
+# Optional uniform scaling factor to map full-house power (~10 kW PV) down to the 500 Wh / 400 W
+# building-scale simulation rig. Raw unscaled physical columns are preserved alongside scaled ones.
+# 0.05 maps ~8 kW peak PV -> ~400 W peak PV, matching the 400 W battery inverter assumption.
+scale_factor: 0.05
+scale_rationale: "Uniform scaling factor 0.05 preserves PV-to-load ratio while mapping residential peak (~8 kW) to the 400 W / 500 Wh simulation rig assumption. Raw unscaled values are preserved in raw columns."
+imputation:
+  policy: short_gap_linear
+  max_gap_minutes: 3
+  # Evaluation targets must remain observed (non-imputed); only short past-feature gaps are bridged.
+  exclude_imputed_targets: true
+quality_bounds:
+  pv_w_min: 0.0
+  pv_w_max: 15000.0
+  load_w_min: 0.0
+  load_w_max: 30000.0
+  irradiance_wm2_min: 0.0
+  irradiance_wm2_max: 1500.0
+# Chronological 4-way split ratios (no shuffling; boundary-crossing windows excluded)
+# Total Year 2 = 365 days; 60% train (~219 d), 15% cal (~55 d), 10% val (~36 d), 15% locked_test (~55 d)
+splits:
+  train_frac: 0.60
+  calibration_frac: 0.15
+  validation_frac: 0.10
+  test_frac: 0.15
+# Optional external gridded irradiance context (clearly labelled gridded reanalysis/model, not local sensor)
+nasa_power_context:
+  enabled: false
+  location_name: Bengaluru_India
+  latitude: 12.9716
+  longitude: 77.5946
+  start_date: "20240101"
+  end_date: "20241231"
+  parameters: "ALLSKY_SFC_SW_DWN,T2M,WS10M,RH2M"

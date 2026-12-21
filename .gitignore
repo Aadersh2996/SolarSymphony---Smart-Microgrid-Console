@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Environment & secrets
+.env
+*.pem
+*.key
+secrets.*
+
+# Raw/large datasets (manifests tracked; raw downloads ignored)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*.parquet
+data/processed/*.csv
+!data/processed/.gitkeep
+data/synthetic/*.parquet
+data/synthetic/*.csv
+!data/synthetic/.gitkeep
+
+# Model weights / large checkpoints (manifests tracked)
+models/*
+!models/.gitkeep
+!models/*.json
+*.pt
+*.pth
+*.joblib
+*.pkl
+*.onnx
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+node_modules/
+
+# Large generated run outputs / local DB
+experiments/runs.db
+experiments/logs/*.log
+reports/runs/*
+!reports/runs/.gitkeep
+
+# Keep original supplied docs untracked only if desired; actually keep repo clean of temp Word locks
+~$*.docx
+~$*.pdf
+*.tmp
+
+# OS
+Thumbs.db
+.DS_Store

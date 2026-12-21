@@ -1,0 +1,15 @@
+config_version: 1
+run_id: replay_sample_001
+mode: replay
+seed: 42
+plant_config: configs/plant.yaml
+control_config: configs/control.yaml
+forecast_config: configs/forecast.yaml
+controller: adaptive_reserve
+agent_mode: coordinated
+split: locked_test
+start_offset_steps: 0
+duration_steps: 1440
+scenario_name: null
+model_name: null # null -> auto-select best validation model from models/registry.json
+output_dir: reports/runs

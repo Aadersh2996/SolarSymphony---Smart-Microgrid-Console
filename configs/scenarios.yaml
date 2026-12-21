@@ -1,0 +1,139 @@
+config_version: 1
+seed: 42
+plant_config: configs/plant.yaml
+control_config: configs/control.yaml
+forecast_config: configs/forecast.yaml
+comparison_days: 14
+scenarios:
+  clear_solar:
+    mode: scenario
+    label: "Clear High-Solar Day (Synthetic)"
+    duration_steps: 1440
+    initial_soc: 0.50
+    peak_pv_w: 420.0
+    base_load_w: 180.0
+    peak_load_w: 380.0
+    seed: 101
+  cloud_ramp:
+    mode: scenario
+    label: "Cloud-Cover PV Ramp & Recovery (Synthetic)"
+    duration_steps: 720
+    initial_soc: 0.55
+    peak_pv_w: 420.0
+    base_load_w: 220.0
+    cloud_events:
+      - { start: 240, end: 290, attenuation: 0.22 }
+      - { start: 420, end: 455, attenuation: 0.30 }
+    seed: 102
+  demand_spike:
+    mode: scenario
+    label: "Unexpected Building Demand Spike (Synthetic)"
+    duration_steps: 720
+    initial_soc: 0.50
+    peak_pv_w: 360.0
+    base_load_w: 170.0
+    spike_events:
+      - { start: 300, end: 360, added_load_w: 340.0 }
+      - { start: 510, end: 540, added_load_w: 280.0 }
+    seed: 103
+  low_soc_peak:
+    mode: scenario
+    label: "Low Initial Battery SOC During Peak Demand (Synthetic)"
+    duration_steps: 480
+    initial_soc: 0.18
+    peak_pv_w: 180.0
+    base_load_w: 260.0
+    spike_events:
+      - { start: 120, end: 210, added_load_w: 240.0 }
+    seed: 104
+  high_soc_surplus:
+    mode: scenario
+    label: "High Initial Battery SOC & PV Surplus (Synthetic)"
+    duration_steps: 480
+    initial_soc: 0.82
+    peak_pv_w: 480.0
+    base_load_w: 110.0
+    seed: 105
+  grid_outage_islanded:
+    mode: scenario
+    label: "Simulated Grid Import Limit / Outage (Synthetic)"
+    duration_steps: 480
+    initial_soc: 0.65
+    peak_pv_w: 280.0
+    base_load_w: 160.0
+    outage_events:
+      - { start: 180, end: 270 }
+    seed: 106
+  flexible_pump_beneficial:
+    mode: scenario
+    label: "Flexible Water-Pumping Task — Viable Window (Illustrative, Synthetic)"
+    duration_steps: 480
+    initial_soc: 0.35
+    peak_pv_w: 380.0
+    base_load_w: 200.0
+    grid_import_limit_w: 220.0
+    cloud_events:
+      - { start: 60, end: 180, attenuation: 0.15 }
+    tasks:
+      - id: pump_01
+        name: "Water Pump (Illustrative)"
+        power_w: 30.0
+        energy_wh: 60.0
+        earliest_step: 40
+        deadline_step: 400
+        priority: flexible
+        interruptible: true
+    seed: 107
+  flexible_pump_no_benefit:
+    mode: scenario
+    label: "Flexible Task — No Scheduling Benefit (Illustrative, Synthetic)"
+    duration_steps: 360
+    initial_soc: 0.60
+    peak_pv_w: 400.0
+    base_load_w: 140.0
+    grid_import_limit_w: 400.0
+    tasks:
+      - id: pump_tight_01
+        name: "Tight-Window Pump (Illustrative)"
+        power_w: 30.0
+        energy_wh: 60.0
+        earliest_step: 30
+        deadline_step: 150
+        priority: flexible
+        interruptible: false
+    seed: 108
+  fault_missing_pv:
+    mode: scenario
+    label: "Fault Injection: Missing PV Samples (Synthetic)"
+    duration_steps: 360
+    initial_soc: 0.50
+    peak_pv_w: 380.0
+    base_load_w: 190.0
+    faults:
+      - { type: missing_pv, start: 140, duration: 5 }
+      - { type: missing_pv, start: 250, duration: 4 }
+    seed: 109
+  fault_bias_stuck_stale:
+    mode: scenario
+    label: "Fault Injection: Battery Bias, Stuck PV, Stale Timestamp & Spike (Synthetic)"
+    duration_steps: 420
+    initial_soc: 0.50
+    peak_pv_w: 360.0
+    base_load_w: 200.0
+    faults:
+      - { type: battery_bias, start: 90, duration: 15, offset_wh: 95.0 }
+      - { type: stuck_pv, start: 170, duration: 18 }
+      - { type: stale_timestamp, start: 250, duration: 6, lag_seconds: 600 }
+      - { type: spike_pv, start: 330, duration: 2, spike_w: 4500.0 }
+    seed: 110
+  genuine_cloud_vs_fault:
+    mode: scenario
+    label: "Control Case: Genuine Rapid Cloud Drop (No Sensor Fault)"
+    duration_steps: 360
+    initial_soc: 0.55
+    peak_pv_w: 400.0
+    base_load_w: 200.0
+    cloud_events:
+      - { start: 150, end: 185, attenuation: 0.10 }
+    faults: []
+    seed: 111

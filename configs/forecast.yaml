@@ -1,0 +1,58 @@
+config_version: 1
+seed: 42
+step_seconds: 60
+horizon_steps: 15
+reported_horizons: [1, 5, 15]
+nominal_coverage: 0.90
+data_path: data/processed/nist_nzertf_y2_minute.parquet
+manifest_path: data/processed/manifest.json
+output_dir: models
+log_dir: experiments/logs
+use_scaled_columns: true
+targets:
+  - pv_w
+  - load_w
+include_direct_net_demand_experiment: true
+features:
+  lags_minutes: [1, 2, 3, 5, 10, 15, 30, 60]
+  rolling_windows_minutes: [5, 15, 30, 60]
+  include_cyclical_time: true
+  include_weather_lags: true
+  weather_lags_minutes: [1, 15]
+models:
+  persistence:
+    enabled: true
+  ridge:
+    enabled: true
+    alphas: [0.1, 1.0, 10.0, 100.0]
+  hgb:
+    enabled: true
+    max_iter: 200
+    max_depth: 6
+    learning_rate: 0.06
+    min_samples_leaf: 40
+    l2_regularization: 1.0
+    fit_quantiles: true
+    # Subsample cap for fast tabular training if train rows exceed cap (keeps chronological tail/stride)
+    max_train_rows: 180000
+  gru:
+    enabled: true
+    seq_len: 60
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.15
+    batch_size: 512
+    epochs: 12
+    learning_rate: 0.0015
+    weight_decay: 0.0001
+    early_stopping_patience: 4
+    stride: 3
+    max_train_windows: 90000
+    device: auto
+    resume: false
+uncertainty:
+  method: split_conformal_symmetric
+  clip_pv_lower_zero: true
+  clip_pv_upper_from_train_max: true
+  error_block_length: 15
+  max_error_blocks: 600
