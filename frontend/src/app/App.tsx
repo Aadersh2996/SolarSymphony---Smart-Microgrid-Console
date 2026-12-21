@@ -207,18 +207,18 @@ export const App: React.FC = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 panel rounded-none border-y-0 border-l-0 flex flex-col transition-transform lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 sidebar-glass flex flex-col transition-transform lg:relative lg:z-20 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Primary navigation"
       >
-        <div className="p-4 border-b border-slate-500/20 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-500/25 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm" />
               <span className="font-bold tracking-tight text-base">SolarSymphony</span>
             </div>
-            <div className="text-[10px] font-mono text-slate-400 mt-0.5 uppercase">
+            <div className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 uppercase">
               Smart Microgrid Console
             </div>
           </div>
@@ -241,8 +241,8 @@ export const App: React.FC = () => {
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
                 page === id
-                  ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-500/10 border border-transparent'
+                  ? 'bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-500/45 shadow-sm backdrop-blur-sm'
+                  : 'text-slate-900 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-slate-800/45 border border-transparent'
               }`}
               aria-current={page === id ? 'page' : undefined}
             >
@@ -252,16 +252,16 @@ export const App: React.FC = () => {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-500/20 text-[10px] font-mono text-slate-400 space-y-1">
+        <div className="p-3 border-t border-slate-500/25 bg-white/35 dark:bg-slate-950/35 text-[10px] font-mono text-slate-800 dark:text-slate-200 space-y-1">
           <div>SIGN: B&gt;0 Discharge · G&gt;0 Import</div>
           <div>RIG: 500 Wh · ±400 W · η=0.95/dir</div>
-          <div className="text-amber-400/90">ESP32 HIL: Offline (Not Validated)</div>
+          <div className="text-amber-900 dark:text-amber-300 font-semibold">ESP32 HIL: Offline (Not Validated)</div>
         </div>
       </aside>
 
       {/* Main Column */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-14 px-4 panel rounded-none border-x-0 border-t-0 flex items-center justify-between gap-3 backdrop-blur-md">
+        <header className="sticky top-0 z-30 h-14 px-4 header-glass flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               className="lg:hidden p-1.5 rounded border border-slate-500/30"
@@ -310,8 +310,8 @@ export const App: React.FC = () => {
               onClick={() => setReducedMotion((m) => !m)}
               className={`px-2 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1 transition ${
                 reducedMotion
-                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-400'
-                  : 'border-slate-500/30 text-slate-400 hover:bg-slate-500/10'
+                  ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-800 dark:text-cyan-300'
+                  : 'border-slate-500/35 bg-white/35 dark:bg-slate-900/35 text-slate-800 dark:text-slate-200 hover:bg-white/55 dark:hover:bg-slate-800/55'
               }`}
               title="Toggle reduced motion"
               aria-label="Toggle reduced motion"
@@ -321,7 +321,7 @@ export const App: React.FC = () => {
             </button>
             <button
               onClick={() => setDark((d) => !d)}
-              className="p-1.5 rounded-md border border-slate-500/30 text-slate-400 hover:bg-slate-500/10 transition"
+              className="p-1.5 rounded-md border border-slate-500/35 bg-white/35 dark:bg-slate-900/35 text-slate-800 dark:text-slate-200 hover:bg-white/55 dark:hover:bg-slate-800/55 transition"
               title="Toggle dark/light theme"
               aria-label="Toggle dark/light theme"
             >

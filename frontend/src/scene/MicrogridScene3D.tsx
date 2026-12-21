@@ -155,13 +155,13 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
           />
         </mesh>
         <Text
-          position={[0, 0.25, 0.62]}
-          fontSize={0.18}
-          color={dark ? '#f1f5f9' : '#0f172a'}
+          position={[0, 0.02, 0.49]}
+          fontSize={0.165}
+          color="#f8fafc"
           anchorX="center"
           anchorY="middle"
-          outlineWidth={0.018}
-          outlineColor={dark ? '#0f1726' : '#f1f5f9'}
+          outlineWidth={0.014}
+          outlineColor="#0f172a"
         >
           {`BUS ${((step?.net_demand_w ?? 0) >= 0 ? '+' : '') + (step?.net_demand_w ?? 0).toFixed(0)} W`}
         </Text>
