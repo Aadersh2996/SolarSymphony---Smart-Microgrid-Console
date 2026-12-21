@@ -154,8 +154,16 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
             emissiveIntensity={degraded ? 1.5 : 0.8}
           />
         </mesh>
-        <Text position={[0, 0.58, 0]} fontSize={0.22} color={dark ? '#cbd5e1' : '#0f172a'} anchorX="center">
-          {`BUS · ${((step?.net_demand_w ?? 0) >= 0 ? '+' : '') + (step?.net_demand_w ?? 0).toFixed(0)} W`}
+        <Text
+          position={[0, 0.25, 0.62]}
+          fontSize={0.18}
+          color={dark ? '#f1f5f9' : '#0f172a'}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.018}
+          outlineColor={dark ? '#0f1726' : '#f1f5f9'}
+        >
+          {`BUS ${((step?.net_demand_w ?? 0) >= 0 ? '+' : '') + (step?.net_demand_w ?? 0).toFixed(0)} W`}
         </Text>
       </group>
 
@@ -208,7 +216,14 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
               />
             </mesh>
           ))}
-          <Text position={[0, 0.58, -0.2]} fontSize={0.25} color="#fbbf24" anchorX="center">
+          <Text
+            position={[0, 0.58, -0.2]}
+            fontSize={0.24}
+            color={dark ? '#fbbf24' : '#b45309'}
+            anchorX="center"
+            outlineWidth={0.016}
+            outlineColor={dark ? '#0f1726' : '#f8fafc'}
+          >
             {`PV ${pvW.toFixed(0)} W`}
           </Text>
         </group>
@@ -228,10 +243,26 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
           <boxGeometry args={[0.42, socHeight, 0.04]} />
           <meshStandardMaterial color={socColor} emissive={socColor} emissiveIntensity={1.1} />
         </mesh>
-        <Text position={[0, 1.98, 0]} fontSize={0.22} color={socColor} anchorX="center">
+        <Text
+          position={[0, 2.12, 0]}
+          fontSize={0.22}
+          color={socColor}
+          anchorX="center"
+          anchorY="bottom"
+          outlineWidth={0.015}
+          outlineColor={dark ? '#0f1726' : '#f8fafc'}
+        >
           {`SOC ${(soc * 100).toFixed(0)}%`}
         </Text>
-        <Text position={[0, 1.74, 0]} fontSize={0.17} color={dark ? '#94a3b8' : '#334155'} anchorX="center">
+        <Text
+          position={[0, 1.84, 0]}
+          fontSize={0.17}
+          color={dark ? '#cbd5e1' : '#334155'}
+          anchorX="center"
+          anchorY="bottom"
+          outlineWidth={0.012}
+          outlineColor={dark ? '#0f1726' : '#f8fafc'}
+        >
           {`${batW >= 0 ? '+' : ''}${batW.toFixed(0)} W`}
         </Text>
       </group>
@@ -253,10 +284,26 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         <RoundedBox args={[0.9, 0.72, 0.8]} radius={0.06} position={[0, 0.36, 0.65]}>
           <meshStandardMaterial color={dark ? '#172336' : '#94a3b8'} metalness={0.4} roughness={0.4} />
         </RoundedBox>
-        <Text position={[0, 2.75, 0]} fontSize={0.21} color={gridW > 0 ? '#22d3ee' : '#34d399'} anchorX="center">
+        <Text
+          position={[0, 3.05, 0]}
+          fontSize={0.22}
+          color={gridW > 0 ? (dark ? '#22d3ee' : '#0e7490') : dark ? '#34d399' : '#047857'}
+          anchorX="center"
+          anchorY="bottom"
+          outlineWidth={0.016}
+          outlineColor={dark ? '#0f1726' : '#f8fafc'}
+        >
           {`GRID ${gridW >= 0 ? '+' : ''}${gridW.toFixed(0)} W`}
         </Text>
-        <Text position={[0, 2.48, 0]} fontSize={0.14} color={dark ? '#94a3b8' : '#475569'} anchorX="center">
+        <Text
+          position={[0, 2.74, 0]}
+          fontSize={0.145}
+          color={dark ? '#cbd5e1' : '#334155'}
+          anchorX="center"
+          anchorY="bottom"
+          outlineWidth={0.012}
+          outlineColor={dark ? '#0f1726' : '#f8fafc'}
+        >
           {gridW > 1 ? 'IMPORT (SIM)' : gridW < -1 ? 'EXPORT (SIM)' : 'BALANCED'}
         </Text>
       </group>
@@ -332,18 +379,18 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
 
   return (
     <div className="relative w-full h-full min-h-[340px] panel overflow-hidden">
-      <div className="absolute top-3 left-4 z-10 flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-slate-400">
-        <span className="inline-block w-2 h-2 rounded-full bg-amber-400" />
+      <div className="absolute top-3 left-4 z-10 flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-slate-600 dark:text-slate-300">
+        <span className="inline-block w-2 h-2 rounded-full bg-amber-500" />
         <span>Interactive 3D Microgrid · Simulated</span>
       </div>
       <button
         onClick={() => setForce2D(true)}
-        className="absolute top-2.5 right-3 z-10 px-2.5 py-1 text-[11px] font-mono rounded-md border border-slate-500/30 bg-slate-900/70 text-slate-200 hover:bg-slate-800 transition"
+        className="absolute top-2.5 right-3 z-10 px-2.5 py-1 text-[11px] font-mono rounded-md border border-slate-400/50 bg-white/85 text-slate-800 hover:bg-white dark:border-slate-500/30 dark:bg-slate-900/75 dark:text-slate-200 dark:hover:bg-slate-800 transition"
         aria-label="Switch to accessible 2D schematic view"
       >
         2D Fallback
       </button>
-      <div className="absolute bottom-2.5 left-4 z-10 text-[10px] font-mono text-slate-400">
+      <div className="absolute bottom-2.5 left-4 z-10 text-[10px] font-mono text-slate-600 dark:text-slate-400">
         Click PV / Battery / Building / Grid to inspect · Drag to orbit · Scroll to zoom
       </div>
       <WebGLErrorBoundary fallback={<MicrogridSchematic2D {...props} />}>

@@ -80,7 +80,7 @@ export const SystemPage: React.FC<Props> = ({ health, connected }) => (
         <ShieldCheck className="w-4 h-4 text-emerald-400" />
         <h2 className="text-sm font-semibold">Newline-Delimited JSON HIL Protocol Contract</h2>
       </div>
-      <pre className="panel-elevated p-3 text-[11px] font-mono overflow-x-auto text-cyan-300">
+      <pre className="panel-elevated p-3 text-[11px] font-mono overflow-x-auto text-cyan-800 dark:text-cyan-300">
 {`// Host -> ESP32 (one line)
 {"v":1,"run_id":"hil_01","step":42,"pv_w":100.0,"load_w":300.0,"battery_wh":250.0,"previous_grid_w":150.0,"ramp_limit_w":100.0}
 

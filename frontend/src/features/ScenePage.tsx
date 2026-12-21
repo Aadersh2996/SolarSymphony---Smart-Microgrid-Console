@@ -89,7 +89,7 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId })
           </div>
         </div>
         <div className="panel p-4 text-xs text-slate-400 space-y-1.5">
-          <div className="font-semibold text-slate-200 dark:text-slate-100">Binding Sign Convention</div>
+          <div className="font-semibold text-slate-900 dark:text-slate-100">Binding Sign Convention</div>
           <div className="font-mono text-[11px]">N = load_w − pv_w</div>
           <div className="font-mono text-[11px]">B &gt; 0 ⇒ Discharging into bus</div>
           <div className="font-mono text-[11px]">B &lt; 0 ⇒ Charging from bus</div>

@@ -52,7 +52,7 @@ const NAV_ITEMS: { id: NavPage; label: string; icon: React.FC<any> }[] = [
 
 export const App: React.FC = () => {
   const [page, setPage] = useState<NavPage>('overview');
-  const [dark, setDark] = useState<boolean>(true);
+  const [dark, setDark] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
 
@@ -242,7 +242,7 @@ export const App: React.FC = () => {
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
                 page === id
                   ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-slate-500/10 border border-transparent'
+                  : 'text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-500/10 border border-transparent'
               }`}
               aria-current={page === id ? 'page' : undefined}
             >

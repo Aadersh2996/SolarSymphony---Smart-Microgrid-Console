@@ -56,7 +56,7 @@ export const DataModelsPage: React.FC = () => {
           <div className="text-slate-400">Portal: {m.portal_url || m.source_url}</div>
           <div className="text-slate-400">License: {m.license_terms}</div>
           {m.processed_sha256 && <div className="text-slate-400 truncate">SHA-256: {m.processed_sha256}</div>}
-          {m.external_validity_note && <div className="text-[11px] text-slate-300 pt-1">{m.external_validity_note}</div>}
+          {m.external_validity_note && <div className="text-[11px] text-slate-700 dark:text-slate-300 pt-1">{m.external_validity_note}</div>}
         </div>
       ))}
 
