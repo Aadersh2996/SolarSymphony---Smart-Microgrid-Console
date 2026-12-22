@@ -1,14 +1,12 @@
-# Asset Attribution (`docs/ASSET_ATTRIBUTION.md`)
+# Asset Attribution
 
-All visual assets in SolarSymphony are generated programmatically or supplied by permissively licensed open-source libraries — no stock photography or unlicensed third-party media are used.
+UI icons, charts, and 3D rendering use open-source libraries. Scientific figures are generated locally from public-domain NIST data and simulation outputs.
 
-| Asset / Component | Source | License | Local Path / Usage |
-|-------------------|--------|---------|--------------------|
-| 3D Microgrid Scene (geometry, shaders, particle conduits) | Authored locally for SolarSymphony using Three.js / React Three Fiber / Drei | MIT | `frontend/src/scene/MicrogridScene3D.tsx` |
-| 2D Accessible Schematic | Authored locally for SolarSymphony (Lucide icons + JSX/CSS) | MIT / ISC (Lucide) | `frontend/src/scene/MicrogridSchematic2D.tsx` |
-| UI Icons | `lucide-react` | ISC | Frontend navigation & KPI cards |
-| Charts (Web) | `recharts` | MIT | Interactive dashboard charts |
-| Scientific Figures (`fig01`–`fig11`) | Generated locally via Matplotlib from verified NIST NZERTF Year 2 data and actual simulator/experiment logs | MIT (data: NIST public domain) | `reports/figures/*.png` via `src/microgrid/reporting/figures.py` |
-| Dashboard Screenshots | Captured directly from local running SolarSymphony web application (clearly labelled simulated/replay) | Project artifact | `reports/figures/fig12_*.png` |
-| Website Dark & Light Backgrounds | Cropped top (night/dark) and bottom (day/light) halves of user-supplied `frontend/bg/file_00000000001482088bea71935e8bd33e.png` (chosen because it avoids baked-in fake metric cards present in the other 4 files) | User-supplied local artwork | `frontend/public/bg-dark.jpg`, `frontend/public/bg-light.jpg` |
-| Supplied Source Specifications | User-provided project proposal, concept note, and implementation handbook | User-owned academic context | Workspace root (unmodified) |
+| Asset | Source | License | Path |
+|-------|--------|---------|------|
+| 3D Microgrid Scene | Built locally with Three.js / React Three Fiber / Drei | MIT | `frontend/src/scene/MicrogridScene3D.tsx` |
+| 2D Schematic Fallback | Built locally with React / Lucide | MIT / ISC | `frontend/src/scene/MicrogridSchematic2D.tsx` |
+| Icons & Web Charts | `lucide-react`, `recharts` | ISC, MIT | Frontend dependencies |
+| Publication & Patent Figures (`fig01`–`fig19`) | Generated via Matplotlib from NIST NZERTF Y2 data, NASA POWER 2024, and saved simulation runs | MIT (data: NIST public domain) | `reports/figures/*.png` |
+| Live Dashboard Screenshots (`01`–`12`) | Captured from the running local app (`127.0.0.1:5173`) | Project artifact | `reports/screenshots/*.jpg` |
+| Day / Night Backgrounds | Cropped light and dark halves from project background artwork | Project asset | `frontend/public/bg-light.jpg`, `frontend/public/bg-dark.jpg` |

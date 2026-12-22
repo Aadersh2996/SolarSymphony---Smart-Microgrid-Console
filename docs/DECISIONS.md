@@ -1,20 +1,21 @@
-# Architecture & Engineering Decision Log (`docs/DECISIONS.md`)
+# Engineering Decisions
 
-| ID | Date | Topic | Decision | Rationale |
-|----|------|-------|----------|-----------|
-| D-001 | 2026-12-21 | Source Document Precedence | Where Proposal, Project Ideas, and Handbook differ in specificity, follow the Handbook conventions and record trade-offs here. | Handbook provides binding mathematical equations, schemas, and acceptance gates. |
-| D-002 | 2026-12-21 | Battery Sign Convention | `N = load - pv`; `B > 0` discharge, `B < 0` charge; `G = N - B` (`G > 0` import, `G < 0` export). | Binding requirement in Handbook Ch. 6/17/21 and Master Prompt §5. Tested via hand-check. |
-| D-003 | 2026-12-21 | Battery Efficiency Semantics | `eta_charge = 0.95` and `eta_discharge = 0.95` are directional efficiencies (round-trip ≈ 90.25%), NOT 95% round-trip. | Prevents physical misinterpretation and matches plant update equation. |
-| D-004 | 2026-12-21 | Default Grid Ramp Limit | `100 W/min` default, explicitly marked as a configurable simulation assumption requiring sensitivity analysis. | Matches Handbook Ch. 17; actual utility/campus feeder limits differ. |
-| D-005 | 2026-12-21 | Primary Dataset | Start with NIST NZERTF minute-level Year 2 (`2015-data-files`, Feb 2015–Jan 2016) pending download/metadata verification; document Year 1, PVDAQ, Dingle Peninsula, and NASA POWER in `DATA_DICTIONARY.md`. | Year 2 is published with fewer acquisition outages than Year 1 while maintaining 1-minute resolution; raw data stays unscaled in manifests and any building scaling factor is explicit. |
-| D-006 | 2026-12-21 | Python Environment | Use `.venv` created with `--system-site-packages` + editable install (`--no-deps --no-build-isolation`). | Preserves preinstalled `torch 2.11.0+cu128` for RTX 5060 Laptop GPU without re-downloading ~2.5 GB or touching system CUDA drivers. |
-| D-007 | 2026-12-21 | Tree Baseline Selection | Use `sklearn.ensemble.HistGradientBoostingRegressor` (squared & quantile losses) instead of installing XGBoost/LightGBM. | Already installed (`scikit-learn 1.5.2`), native missing-value & quantile support, fast CPU execution, minimal extra dependencies. |
-| D-008 | 2026-12-21 | Deep Sequence Model | Train compact PyTorch GRU on RTX 5060 Laptop GPU (`cuda:0`) only alongside simpler baselines; choose deployed default solely by validation metrics. | Justifies available RTX 5060 hardware honestly without forcing deep learning if tabular models outperform it. |
-| D-009 | 2026-12-21 | Forecast Horizon Semantics | 1-minute sampling interval; multi-step outputs for `t+1` through `t+15` (`horizon_steps = 15`), explicitly reporting 1-, 5-, and 15-minute metrics. | Resolves Proposal (1/5/15 min) vs Handbook (`t+1..t+15`) consistently without confusing horizon with sampling interval. |
-| D-010 | 2026-12-21 | Storage / Metadata Backend | SQLite (`experiments/runs.db`) for run index + Parquet/CSV/JSON files in `reports/runs/<run_id>/`. | Local-first requirement; avoids PostgreSQL infrastructure overhead while enabling durable queries. |
-| D-011 | 2026-12-21 | Frontend Stack | Vite + React + TypeScript + Tailwind CSS + Framer Motion + Three.js (`@react-three/fiber` + `@react-three/drei`) + Recharts + Lucide icons. | Clean local SPA build, strong WebGL support with graceful 2D fallback, fast HMR, accessible charts. |
-| D-012 | 2026-12-21 | Digital Twin Qualification | Label software modes explicitly as `REPLAY` (historical), `SCENARIO` (synthetic), `HIL` (ESP32 serial, simulated plant), `PHYSICAL` (hardware sensors). | Proposal p.4 explicitly prohibits calling simulator-only software a validated physical digital twin. |
-| D-013 | 2026-12-21 | Multi-Agent Architecture | Implement deterministic in-process typed modules (`ForecastAgent`, `BatteryAgent`, `LoadAgent`, `FaultQualityMonitor`, `Coordinator`) before any broker/microservice. | Matches Handbook Ch. 8; avoids gratuitous distributed complexity while enabling exact centralized vs coordinated ablation. |
-| D-014 | 2026-12-21 | Hardware Control Safety | Keep ESP32 serial adapter offline/disconnected by default; supply ESP-IDF C firmware template marked untested on physical hardware. | No physical ESP32/low-voltage rig attached; never actuate loads or claim physical validation without hardware. |
-| D-015 | 2026-12-21 | Tariff / Cost Reporting | Do not assume or invent Indian electricity tariffs; report operating cost only when a user-configured tariff YAML block is supplied (`tariff.enabled: true`). | Master Prompt §17.2 forbids inventing tariffs. Default config uses `tariff.enabled: false`. |
-| D-016 | 2026-12-21 | Report Citation Policy | Verify every external reference via web search/official URL; keep unverified references out of the DOCX report. | Ensures academic integrity and zero fabricated citations/DOIs. |
+Short record of key design choices for SolarSymphony.
+
+| ID | Topic | Decision | Why |
+|----|-------|----------|-----|
+| D-001 | Battery sign convention | `N = load - pv`; `B > 0` discharge, `B < 0` charge; `G = N - B` (`G > 0` import) | Kept identical across simulator, API, UI, firmware template, and report |
+| D-002 | Efficiency convention | `eta_charge = 0.95`, `eta_discharge = 0.95` directional (`0.9025` round-trip) | Matches the discrete energy update equation without conflating one-way and round-trip loss |
+| D-003 | Default grid ramp limit | `100 W/min`, configurable | Treated as a simulation assumption and swept across `20–150 W/min` |
+| D-004 | Primary dataset | NIST NZERTF Year 2 (`2015-data-files`, 1-min, Feb 2015–Jan 2016) | Fewer outages than Year 1, matched PV + load + pyranometer channels, public domain |
+| D-005 | Python environment | `.venv` with `--system-site-packages` | Reuses preinstalled PyTorch CUDA wheel without re-downloading ~2.5 GB |
+| D-006 | Tree baseline | `scikit-learn` `HistGradientBoostingRegressor` (squared & quantile) | Fast CPU baseline with native quantile loss and no extra heavy dependencies |
+| D-007 | Neural baseline | Compact 2-layer PyTorch GRU on RTX 5060 (`cuda:0`) | Compared directly against simpler baselines; selection uses validation RMSE only |
+| D-008 | Forecast horizon | 1-min steps, predicting `t+1..t+15` (reporting 1, 5, and 15 min) | Keeps sampling interval distinct from forecast horizon |
+| D-009 | Local storage | SQLite (`experiments/runs.db`) + CSV/Parquet/JSON under `reports/runs/` | Zero external database setup; easy to inspect and reproduce |
+| D-010 | Frontend stack | Vite, React 18, TypeScript, Tailwind, Three.js (`@react-three/fiber`), Recharts | Responsive local SPA with interactive 3D view and 2D fallback |
+| D-011 | Operating mode labels | `REPLAY`, `SCENARIO`, `HIL`, `PHYSICAL` | Avoids presenting simulator output as physical hardware telemetry |
+| D-012 | Multi-agent layout | In-process typed modules (`ForecastAgent`, `BatteryAgent`, `LoadAgent`, `Coordinator`) | Keeps coordination testable without unnecessary broker overhead |
+| D-013 | Hardware safety | ESP32 serial adapter offline by default; C firmware is template only | No board connected; avoids unsafe load actuation claims |
+| D-014 | Tariff / cost | Disabled by default (`tariff.enabled: false`) | Avoids hard-coding assumed electricity rates |
+| D-015 | Citations | Only DOIs and official portals checked against primary sources | Keeps the academic report references clean and traceable |

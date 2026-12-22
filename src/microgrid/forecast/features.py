@@ -73,7 +73,6 @@ def build_feature_matrix(
         if lag in (1, 5, 15):
             feats[f"net_demand_lag_{lag}"] = net.shift(lag)
 
-    # Note: pandas .rolling(w) on row t includes rows [t-w+1 .. t] ONLY (strictly past/present, NO future).
     for win in wins:
         feats[f"pv_w_rmean_{win}"] = pv.rolling(win, min_periods=win).mean()
         feats[f"pv_w_rstd_{win}"] = pv.rolling(win, min_periods=win).std().fillna(0.0)
@@ -110,7 +109,6 @@ def build_feature_matrix(
         weather_lags_minutes=wlags,
         available_columns=avail,
     )
-    # Keep deterministic column ordering
     feat_cols = [c for c in feat_cols if c in feat_df.columns]
     return feat_df[feat_cols], feat_cols
 
@@ -172,7 +170,6 @@ def build_supervised_dataset(
             obs_h[: n - h] = obs_mask[h:]
             y_obs_ok &= obs_h
 
-    # Ensure strictly no cross-split leakage on both lookback and target horizon
     splits = (
         df["split"].astype(str) if "split" in df.columns else pd.Series(["all"] * n, index=df.index)
     )
@@ -180,7 +177,6 @@ def build_supervised_dataset(
     no_cross = np.ones(n, dtype=bool)
     no_cross[:max_lookback] = False
     no_cross[n - horizon_steps :] = False
-    # Check start of lookback and end of horizon share same split label
     for i in range(max_lookback, n - horizon_steps):
         sp = split_arr[i]
         if split_arr[i - max_lookback] != sp or split_arr[i + horizon_steps] != sp:

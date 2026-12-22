@@ -58,3 +58,6 @@ reports/runs/*
 # OS
 Thumbs.db
 .DS_Store
+
+# Local workspace agent notes
+AGENTS.md

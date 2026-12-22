@@ -128,7 +128,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
 
   return (
     <group position={[0, -0.4, 0]}>
-      {/* Ground architectural platform */}
       <RoundedBox args={[10.5, 0.24, 6.2]} radius={0.08} position={[0, -0.12, 0]}>
         <meshStandardMaterial color={dark ? '#1b283b' : '#dce3ed'} roughness={0.78} metalness={0.12} />
       </RoundedBox>
@@ -137,7 +136,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         position={[0, 0.01, 0]}
       />
 
-      {/* Central Energy Bus Hub */}
       <group position={[0, 0.35, 0.4]} onClick={() => onSelectNode('bus')}>
         <RoundedBox args={[1.1, 0.55, 0.9]} radius={0.06}>
           <meshStandardMaterial
@@ -167,7 +165,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         </Text>
       </group>
 
-      {/* Building & Rooftop Solar PV */}
       <group position={[-0.2, 0, -1.35]} onClick={() => onSelectNode('load')}>
         <RoundedBox args={[3.4, 1.85, 2.2]} radius={0.08} position={[0, 0.925, 0]}>
           <meshStandardMaterial
@@ -176,7 +173,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
             metalness={0.18}
           />
         </RoundedBox>
-        {/* Warm interior windows glowing proportionally to demand */}
         {[-1.0, 0, 1.0].map((x) => (
           <mesh key={x} position={[x, 0.88, 1.12]}>
             <boxGeometry args={[0.62, 0.72, 0.04]} />
@@ -200,7 +196,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
           {`LOAD ${loadW.toFixed(0)} W`}
         </Text>
 
-        {/* Rooftop Solar PV Array */}
         <group
           position={[0, 2.08, 0.08]}
           rotation={[0.32, 0, 0]}
@@ -237,7 +232,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         </group>
       </group>
 
-      {/* LiFePO4 Battery Enclosure */}
       <group position={[-3.25, 0, 0.65]} onClick={() => onSelectNode('battery')}>
         <RoundedBox args={[1.3, 1.65, 1.15]} radius={0.08} position={[0, 0.825, 0]}>
           <meshStandardMaterial
@@ -246,7 +240,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
             roughness={0.35}
           />
         </RoundedBox>
-        {/* SOC level window */}
         <mesh position={[0, 0.24 + socHeight / 2, 0.6]}>
           <boxGeometry args={[0.42, socHeight, 0.04]} />
           <meshStandardMaterial color={socColor} emissive={socColor} emissiveIntensity={1.1} />
@@ -275,7 +268,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         </Text>
       </group>
 
-      {/* Simulated Utility Grid Interface */}
       <group position={[3.35, 0, 0.65]} onClick={() => onSelectNode('grid')}>
         <mesh position={[0, 1.25, 0]}>
           <cylinderGeometry args={[0.07, 0.14, 2.5, 8]} />
@@ -316,8 +308,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         </Text>
       </group>
 
-      {/* Power-flow conduits — STRICT binding sign convention */}
-      {/* PV -> Bus */}
       <FlowParticles
         start={[-0.2, 1.95, -0.55]}
         end={[0, 0.62, 0.1]}
@@ -326,7 +316,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         reverse={false}
         reducedMotion={reducedMotion}
       />
-      {/* Bus -> Building Load */}
       <FlowParticles
         start={[0, 0.62, 0.1]}
         end={[-0.2, 0.9, -0.25]}
@@ -335,7 +324,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         reverse={false}
         reducedMotion={reducedMotion}
       />
-      {/* Battery <-> Bus: B > 0 discharge (Batt -> Bus), B < 0 charge (Bus -> Batt) */}
       <FlowParticles
         start={[-2.6, 0.7, 0.65]}
         end={[-0.55, 0.45, 0.4]}
@@ -344,7 +332,6 @@ function MicrogridRig({ step, selectedNode, onSelectNode, reducedMotion, dark }:
         reverse={batW < 0}
         reducedMotion={reducedMotion}
       />
-      {/* Grid <-> Bus: G > 0 import (Grid -> Bus), G < 0 export (Bus -> Grid) */}
       <FlowParticles
         start={[2.85, 0.6, 0.65]}
         end={[0.55, 0.45, 0.4]}

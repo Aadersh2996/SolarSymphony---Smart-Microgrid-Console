@@ -80,7 +80,6 @@ def inspect_raw_nist(data_config_path: str | Path = "configs/data.yaml") -> dict
         meta_df = pd.read_csv(meta_path, encoding="utf-8", low_memory=False)
         report["metadata_columns"] = list(meta_df.columns)
         report["metadata_row_count"] = int(len(meta_df))
-        # Search relevant rows mentioning PV / power / elec / irrad / outdoor temp / wind
         mask = (
             meta_df.astype(str)
             .apply(
@@ -125,14 +124,10 @@ def _parse_nist_timestamps_to_utc(raw_ts: pd.Series, source_tz: str) -> tuple[pd
     if parsed.dt.tz is not None:
         return parsed.dt.tz_convert("UTC"), orig
 
-    # NIST NZERTF Year 2 timestamps are typically in local standard/DST time or UTC; check for DST fold duplicates
-    # Using ambiguous='infer' with fallback to NaT/false avoids silent wrong shifts.
     try:
         localized = parsed.dt.tz_localize(source_tz, ambiguous="NaT", nonexistent="NaT")
-        # If ambiguous/nonexistent dropped rows, mark only valid parsed ones; check fraction
         na_extra = localized.isna().sum() - parsed.isna().sum()
         if na_extra > 200:
-            # Likely already standard time (EST fixed) without DST shift!
             localized = parsed.dt.tz_localize("Etc/GMT+5")
     except Exception:
         localized = parsed.dt.tz_localize("Etc/GMT+5")
@@ -166,7 +161,6 @@ def audit_dataframe(
             "negative_count": int((valid < 0.0).sum()),
         }
 
-    # Check largest contiguous missing gap
     both_missing = df[pv_col].isna() | df[load_col].isna()
     max_gap = 0
     cur = 0
@@ -216,7 +210,6 @@ def _compare_imputation_policies(
         return {"status": "insufficient_rows"}
 
     rng = np.random.default_rng(42)
-    # Pick deterministic masked 1-to-3 minute blocks inside observed regions
     candidates = observed_idx[10 : len(observed_idx) - 10]
     chosen = rng.choice(candidates, size=min(400, len(candidates) // 10), replace=False)
     truth_mask = pd.Series(False, index=s.index)
@@ -306,7 +299,6 @@ def prepare_nist_dataset(
         or sel.get("timestamp")
         or _auto_pick_column(elec_cols, ["Timestamp", "timestamp", "DateTime"], ["time"])
     )
-    # Verified NIST NZERTF standard names checked alongside auto-pick
     pv_col = (
         pv_col_override
         or sel.get("pv_w")
@@ -382,7 +374,6 @@ def prepare_nist_dataset(
         flush=True,
     )
 
-    # Check metadata for units to detect kW vs W or cumulative Wh/kWh
     meta_path = raw_dir / files_cfg.get("metadata", "Metadata-minute.csv")
     col_units: dict[str, str] = {}
     if meta_path.exists():
@@ -402,7 +393,6 @@ def prepare_nist_dataset(
                 if cname in (pv_col, load_col, irrad_col, temp_col, wind_col):
                     col_units[cname] = str(row[unit_col]).strip()
 
-    # Load only selected columns (low RAM footprint)
     elec_use = list(
         dict.fromkeys([ts_col, load_col] + ([pv_col] if pv_source == elec_path else []))
     )
@@ -469,7 +459,6 @@ def prepare_nist_dataset(
         "timestamp_utc"
     )
 
-    # Convert units if metadata indicates kW
     pv_unit = col_units.get(pv_col, "W")
     load_unit = col_units.get(load_col, "W")
     if "kw" in pv_unit.lower() and "kwh" not in pv_unit.lower():
@@ -481,7 +470,6 @@ def prepare_nist_dataset(
     else:
         df["load_w_raw"] = pd.to_numeric(df["load_w_raw"], errors="coerce")
 
-    # If PV readings are negative (generator sign convention in some power meters), detect & document explicitly!
     pv_valid_raw = df["pv_w_raw"].dropna()
     pv_sign_flipped = False
     if (
@@ -496,7 +484,6 @@ def prepare_nist_dataset(
         df["pv_w_raw"] = -df["pv_w_raw"]
         pv_sign_flipped = True
 
-    # Handle exact 1-minute UTC grid alignment
     t_start = df["timestamp_utc"].min().floor("min")
     t_end = df["timestamp_utc"].max().ceil("min")
     full_grid = pd.date_range(t_start, t_end, freq="1min", tz="UTC")
@@ -510,12 +497,10 @@ def prepare_nist_dataset(
     df.index.name = "timestamp_utc"
     df = df.reset_index()
 
-    # Check physical bounds and mark channel quality WITHOUT silently replacing missing with zero
     qb = cfg.get("quality_bounds", {})
     pv_max = float(qb.get("pv_w_max", 15000.0))
     load_max = float(qb.get("load_w_max", 30000.0))
 
-    # Allow tiny meter standby noise (-50..0 W) to be flagged & clamped separately only for PV
     pv_raw_s = df["pv_w_raw"].astype(float)
     load_raw_s = df["load_w_raw"].astype(float)
 
@@ -531,7 +516,6 @@ def prepare_nist_dataset(
     load_qual[~np.isfinite(load_raw_s.fillna(0.0))] = "invalid"
     load_qual[(load_raw_s < 0.0) | (load_raw_s > load_max)] = "invalid"
 
-    # Keep clean observed columns (NaN where missing/invalid)
     df["pv_w_obs"] = np.where(
         pv_qual == "valid",
         pv_raw_s,
@@ -539,7 +523,6 @@ def prepare_nist_dataset(
     )
     df["load_w_obs"] = np.where(load_qual == "valid", load_raw_s, np.nan)
 
-    # Compare imputation strategies on train portion before applying short-gap linear policy
     splits_cfg = cfg["splits"]
     split_labels = _assign_chronological_splits(len(df), splits_cfg)
     df["split"] = split_labels
@@ -551,7 +534,6 @@ def prepare_nist_dataset(
         "load_w_obs": _compare_imputation_policies(train_sub, "load_w_obs", max_gap=max_gap),
     }
 
-    # Apply short-gap linear imputation ONLY for past feature continuity; preserve target_observed flags!
     pv_filled = df["pv_w_obs"].interpolate(method="linear", limit=max_gap, limit_area="inside")
     load_filled = df["load_w_obs"].interpolate(method="linear", limit=max_gap, limit_area="inside")
 
@@ -563,7 +545,6 @@ def prepare_nist_dataset(
     df["load_observed"] = df["load_w_obs"].notna()
     df["is_imputed"] = pv_imputed | load_imputed
 
-    # Weather short-gap interpolation for features (never replaces long gaps with zero)
     for wcol in ("irradiance_wm2", "ambient_temp_c", "wind_speed_ms"):
         if wcol in df.columns:
             ws = pd.to_numeric(df[wcol], errors="coerce")
@@ -576,7 +557,6 @@ def prepare_nist_dataset(
                 "float32"
             )
 
-    # Apply uniform building-scale simulation factor (preserves PV-to-load ratio)
     scale = float(cfg.get("scale_factor", 1.0))
     df["pv_w"] = (df["pv_w_raw"] * scale).astype("float32")
     df["load_w"] = (df["load_w_raw"] * scale).astype("float32")
@@ -592,7 +572,6 @@ def prepare_nist_dataset(
 
     df.attrs["duplicate_timestamps_dropped"] = dup_elec + dup_after_round
 
-    # Drop intermediate helper columns before saving Parquet
     drop_cols = [c for c in ("timestamp_orig", "pv_w_obs", "load_w_obs") if c in df.columns]
     df_out = df.drop(columns=drop_cols)
     df_out.attrs["duplicate_timestamps_dropped"] = dup_elec + dup_after_round

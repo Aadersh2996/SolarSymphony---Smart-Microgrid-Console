@@ -64,7 +64,7 @@ def inject_faults(
                 out.index[s:e], "timestamp_utc"
             ] - timedelta(seconds=lag_s)
         elif ftype == "agent_timeout":
-            pass  # Handled in simulation loop when querying agent
+            pass
 
     return out, truth_is_fault
 
@@ -145,7 +145,6 @@ class FaultQualityMonitor:
                 fallback_reason=None,
             )
 
-        # 1. Timestamp / ordering / freshness checks
         staleness_s = (expected_time_utc - observed_time_utc).total_seconds()
         if staleness_s > self.cfg.max_staleness_seconds:
             flags.append("stale_timestamp")
@@ -157,7 +156,6 @@ class FaultQualityMonitor:
             flags.append("duplicate_or_stale_step")
             ch_q["clock"] = "stale"
 
-        # 2. PV checks
         pv_ok = True
         if pv_w is None or not math.isfinite(float(pv_w)):
             flags.append("missing_or_nonfinite_pv")
@@ -171,7 +169,6 @@ class FaultQualityMonitor:
                 ch_q["pv_w"] = "invalid"
                 pv_ok = False
             else:
-                # Stuck non-zero sensor check (nighttime 0 W is completely normal!)
                 if (
                     pvv > 5.0
                     and self._last_pv_val is not None
@@ -185,13 +182,11 @@ class FaultQualityMonitor:
                 else:
                     self._stuck_pv_count = 0
 
-                # Spike check (high upward spike only — rapid downward cloud drops are genuine!)
                 if len(self._pv_hist) >= 10 and pv_ok:
                     arr = np.asarray(self._pv_hist, dtype=float)
                     med = float(np.median(arr))
                     mad = float(np.median(np.abs(arr - med))) * 1.4826
                     scale = max(mad, 35.0)
-                    # Only flag huge implausible positive jumps (> max_ramp OR extreme upward z-score)
                     if (pvv - arr[-1]) > self.cfg.max_ramp_pv_w_per_min or (
                         (pvv - med) > max(self.cfg.z_score_threshold * scale, 500.0)
                     ):
@@ -202,7 +197,6 @@ class FaultQualityMonitor:
                 if pv_ok:
                     self._pv_hist.append(pvv)
 
-        # 3. Load checks
         load_ok = True
         if load_w is None or not math.isfinite(float(load_w)):
             flags.append("missing_or_nonfinite_load")
@@ -229,7 +223,6 @@ class FaultQualityMonitor:
                 if load_ok:
                     self._load_hist.append(ldv)
 
-        # 4. Battery checks & cross-channel consistency
         bat_ok = True
         if battery_wh is None or not math.isfinite(float(battery_wh)):
             flags.append("missing_or_nonfinite_battery")
@@ -244,12 +237,10 @@ class FaultQualityMonitor:
             if self._last_expected_battery_wh is not None and abs(
                 bv - self._last_expected_battery_wh
             ) > max(15.0, 0.03 * self.plant_cfg.capacity_wh):
-                # 15 Wh tolerance (~3% of 500 Wh) catches sudden sensor offset/bias
                 flags.append("battery_measurement_bias")
                 ch_q["battery_wh"] = "invalid"
                 bat_ok = False
 
-        # Only advance monotonic clock when not stale/out-of-order
         if ch_q["clock"] == "valid":
             self._last_ts = observed_time_utc
         self._last_step = step
@@ -335,7 +326,6 @@ def isolation_forest_fault_ablation(
     clf = IsolationForest(n_estimators=100, contamination=0.01, random_state=seed)
     clf.fit(train_pv_load[ok_tr])
 
-    # Replace NaNs with sentinel only for scoring & mark missing explicitly as anomalous
     missing_mask = ~np.all(np.isfinite(eval_pv_load), axis=1)
     safe_eval = np.nan_to_num(eval_pv_load, nan=-9999.0)
     preds = (clf.predict(safe_eval) == -1) | missing_mask

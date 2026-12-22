@@ -61,7 +61,6 @@ def test_supervised_dataset_excludes_split_boundary_crossings() -> None:
         lags_minutes=[1, 5, 15],
         rolling_windows_minutes=[5, 15],
     )
-    # Rows 185..199 have target crossing train->validation; rows 200..214 have lookback crossing!
     assert not valid_mask[185:215].any(), "Boundary-crossing rows must be excluded."
 
 
@@ -115,7 +114,7 @@ def test_adaptive_reserve_ordered_vs_iid_and_stale_fallback() -> None:
         mode="iid",
     )
     assert dis_ord >= 0.0 and ch_ord >= 0.0
-    assert dis_ord >= dis_iid * 0.5  # ordered blocks preserve correlated drift
+    assert dis_ord >= dis_iid * 0.5
 
     stale_dec = compute_decision(
         "adaptive_reserve",
@@ -135,7 +134,7 @@ def test_adaptive_reserve_ordered_vs_iid_and_stale_fallback() -> None:
 def test_deficit_detection_and_flexible_pump_scheduler() -> None:
     cfg = load_plant_config()
     d = detect_forecast_deficit(
-        battery_wh=80.0,  # almost empty (e_min=75)
+        battery_wh=80.0,
         pv_point_w=[0.0] * 15,
         load_point_w=[550.0] * 15,
         pv_lower_w=[0.0] * 15,
@@ -144,8 +143,6 @@ def test_deficit_detection_and_flexible_pump_scheduler() -> None:
         grid_import_cap_w=400.0,
     )
     assert d.detected
-    # First minute is fully covered by remaining 5 Wh above e_min (80 - 75 Wh);
-    # deficit begins on minute 2 (14 minutes total, 32.75 Wh).
     assert d.duration_min == 14
     assert d.start_offset_min == 2
     assert math.isclose(d.energy_wh, 32.75, abs_tol=1e-4)
@@ -166,7 +163,6 @@ def test_deficit_detection_and_flexible_pump_scheduler() -> None:
     )
     assert fw == 0.0 and act == [] and defd == ["pump_01"]
 
-    # Near deadline (60 min remaining == 120 min? no, remaining=60 Wh at 30W => 120 min needed)
     fw2, act2, _, reason2 = sched.decide_step(
         step=60, net_demand_now_w=200.0, available_margin_w=10.0, deficit=d
     )
@@ -203,7 +199,6 @@ def test_fault_monitor_detects_faults_recovers_and_avoids_cloud_false_alarms() -
     assert fm["detection_rate"] == 1.0
     assert fm["false_alarm_rate"] == 0.0
 
-    # Genuine rapid cloud drop should produce ZERO false alarms!
     mon.reset()
     df_c, _ = generate_scenario("genuine_cloud_vs_fault", duration_steps=300, seed=111)
     det_c = []
@@ -309,7 +304,6 @@ def test_simulation_run_deterministic_reproducibility(tmp_path) -> None:
         == r2["metrics"]["cumulative_ramp_exceedance_w"]
     )
     assert r1["metrics"]["battery_throughput_wh"] == r2["metrics"]["battery_throughput_wh"]
-    # Compare deterministic numerical columns (exclude wall-time latency_ms)
     for col in ("pv_w", "load_w", "applied_b_w", "grid_w", "battery_wh_after"):
         np.testing.assert_allclose(df1[col].to_numpy(), df2[col].to_numpy(), atol=1e-9)
     m = control_metrics(df1)

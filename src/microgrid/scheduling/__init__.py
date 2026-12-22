@@ -35,7 +35,6 @@ def detect_forecast_deficit(
     """Estimate energy shortfall over horizon after PV, permitted grid import, and feasible battery."""
     cap_w = cfg.grid_import_limit_w if grid_import_cap_w is None else grid_import_cap_w
     if cap_w is None:
-        # Use conservative nominal planning cap only when none specified so deficits remain informative
         cap_w = 450.0
     dt_h = cfg.dt_h
     h = min(len(pv_point_w), len(load_point_w))
@@ -118,7 +117,6 @@ class FlexibleLoadScheduler:
             else FlexibleTaskSpec.model_validate(t)
             for t in tasks
         ]
-        # Track non-interruptible active tasks and feasibility warnings
         self._active_locked: set[str] = set()
         self.events: list[dict[str, Any]] = []
         for task in self.tasks:
@@ -165,7 +163,6 @@ class FlexibleLoadScheduler:
         deferred_ids: list[str] = []
         reasons: list[str] = []
 
-        # Order: critical -> important -> flexible, then earliest deadline
         prio_rank = {"critical": 0, "important": 1, "flexible": 2}
         ordered = sorted(self.tasks, key=lambda t: (prio_rank[t.priority], t.deadline_step, t.id))
 
@@ -207,7 +204,6 @@ class FlexibleLoadScheduler:
                 elif self.policy == "immediate":
                     reasons.append(f"{task.id}:immediate")
             else:
-                # Predictive deferral: defer if adverse deficit or low headroom and enough slack exists
                 tight_margin = (available_margin_w - task.power_w) < 25.0 or deficit.detected
                 surplus_now = net_demand_now_w < 0.0
                 if tight_margin and not surplus_now:
@@ -255,7 +251,6 @@ class FlexibleLoadScheduler:
                 first_step = min(t.scheduled_steps)
                 delay = max(0, first_step - t.earliest_step)
                 delays.append(delay)
-                # Count energy shifted beyond the immediate window [earliest, earliest + nominal_dur)
                 nominal_dur = math.ceil(t.energy_wh / (t.power_w * self.dt_h))
                 shifted_steps = sum(
                     1 for s in t.scheduled_steps if s >= t.earliest_step + nominal_dur

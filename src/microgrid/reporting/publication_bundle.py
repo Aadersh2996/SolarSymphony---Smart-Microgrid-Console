@@ -125,7 +125,6 @@ def fig01_system_architecture_clean(out_dir: Path) -> str:
                 color="#334155",
             )
 
-    # Top/middle main pipeline
     box(
         0.3,
         3.65,
@@ -207,9 +206,7 @@ def fig01_system_architecture_clean(out_dir: Path) -> str:
     arrow(7.80, 3.52, 8.40, 3.52)
     arrow(7.80, 2.18, 8.40, 3.15)
     arrow(9.28, 2.85, 9.28, 1.95)
-    # Put B_req label beside arrow cleanly
     ax.text(9.62, 2.40, "B_req", fontsize=6.6, color="#0f172a", va="center")
-    # Clean feedback orthogonal route BELOW Load/DR box (no text crossing!)
     ax.plot(
         [8.40, 5.30, 5.30, 1.38, 1.38],
         [1.30, 1.30, 2.80, 2.80, 3.65],
@@ -231,7 +228,6 @@ def fig01_system_architecture_clean(out_dir: Path) -> str:
         fontsize=6.5,
         color="#475569",
     )
-    # Plant -> API/Logs route along bottom y=0.95
     ax.plot([8.40, 5.05], [0.95, 0.95], color="#0891b2", lw=1.2)
     ax.annotate(
         "",
@@ -263,7 +259,6 @@ def fig02_data_audit_monthly_clean(out_dir: Path) -> str | None:
     if not p.exists():
         return None
     audit = json.loads(p.read_text(encoding="utf-8"))
-    # Exclude partial 4.9-hour nighttime slice 2016-02 so monthly bars stay fair, annotate explicitly!
     monthly = [m for m in audit.get("monthly_summary", []) if m["rows"] >= 1000]
     if not monthly:
         return None
@@ -623,7 +618,6 @@ def fig13_patent_system_block_diagram(out_dir: Path) -> str:
                 color="black",
             )
 
-    # Outer dashed system boundary 100
     outer = mpatches.Rectangle(
         (0.35, 0.55), 11.3, 6.15, fill=False, edgecolor="black", linestyle="--", linewidth=1.1
     )
@@ -693,7 +687,6 @@ def fig13_patent_system_block_diagram(out_dir: Path) -> str:
     parrow(8.45, 2.98, 9.05, 3.95, "152")
     parrow(10.17, 3.60, 10.17, 2.50)
     ax.text(10.48, 3.05, "162\nB_req", fontsize=6.4, va="center", ha="left")
-    # Feedback 172 routed cleanly in gap between boxes 140 (y>=3.80) and 150 (y<=3.50)
     ax.plot(
         [9.05, 8.72, 8.72, 1.72, 1.72],
         [2.25, 2.25, 3.65, 3.65, 4.75],
@@ -708,10 +701,8 @@ def fig13_patent_system_block_diagram(out_dir: Path) -> str:
         arrowprops={"arrowstyle": "-|>", "lw": 1.0, "color": "black"},
     )
     ax.text(3.85, 3.74, "172 (E_{t+1}, G_t, Quality Feedback)", fontsize=6.2, ha="center")
-    # Plant <-> Optional HIL 190
     parrow(9.05, 1.55, 8.45, 1.55)
     parrow(8.45, 1.35, 9.05, 1.35)
-    # Plant -> 180 along lower line
     ax.plot([9.05, 5.45], [0.82, 0.82], color="black", lw=1.05)
     ax.plot([9.05, 9.05], [1.05, 0.82], color="black", lw=1.05)
     ax.annotate(
@@ -967,7 +958,6 @@ def fig16_patent_adaptive_reserve_flowchart(out_dir: Path) -> str:
     ax.text(6.51, 3.18, "No", fontsize=6.6, ha="center")
     arr(4.2, 2.41, 4.2, 2.01, "Yes")
     arr(4.2, 1.29, 4.2, 0.95)
-    # Route S202b and S206b cleanly OUTSIDE right edge (x=9.72) down to S207
     ax.plot([9.475, 9.72, 9.72, 6.90], [8.20, 8.20, 1.65, 1.65], color="black", lw=1.0, ls="--")
     ax.annotate(
         "",
@@ -1106,7 +1096,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
         df.to_csv(csv_p, index=False)
         saved.append(str(csv_p).replace("\\", "/"))
 
-        # Markdown
         md_lines = [
             f"**{caption}**\n",
             "| " + " | ".join(headers) + " |",
@@ -1117,7 +1106,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
         md_p = out_dir / f"{stem}.md"
         md_p.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
-        # LaTeX (IEEE booktabs-ready)
         align = "l" * min(2, len(headers)) + "r" * max(0, len(headers) - 2)
 
         def _esc(s: Any) -> str:
@@ -1139,7 +1127,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
         tex_p = out_dir / f"{stem}.tex"
         tex_p.write_text("\n".join(tex), encoding="utf-8")
 
-    # Table 1: Forecast ladder
     reg_p = Path("models/registry.json")
     if reg_p.exists():
         reg = json.loads(reg_p.read_text(encoding="utf-8"))
@@ -1183,7 +1170,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
             "forecast_ladder",
         )
 
-    # Table 2: 14-day paired controller comparison
     suite_p = Path("experiments/manifests/experiment_suite_summary.json")
     if suite_p.exists():
         s = json.loads(suite_p.read_text(encoding="utf-8"))
@@ -1218,7 +1204,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
             "ctrl_14day",
         )
 
-        # Table 3: Fault tolerance
         f_rows = []
         for k, v in s["fault_tolerance_evaluation"].items():
             if k == "isolation_forest_ablation":
@@ -1252,7 +1237,6 @@ def export_publication_tables(out_dir: Path = Path("reports/final/tables")) -> l
             "fault_matrix",
         )
 
-    # Table 4: Ramp sensitivity sweep
     sw_p = Path("experiments/manifests/ramp_sensitivity_sweep.csv")
     if sw_p.exists():
         sw = pd.read_csv(sw_p)

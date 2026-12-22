@@ -13,7 +13,6 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
       const err = await resp.json();
       msg = err?.detail?.message || err?.message || msg;
     } catch {
-      // ignore parse errors
     }
     throw new Error(msg);
   }

@@ -69,7 +69,6 @@ def prepare_nist_nzertf_y2_full(
         flush=True,
     )
 
-    # Load Elec-minute.csv in memory-safe float32
     print("[nist-y2] Reading Elec-minute.csv (selected power columns only)...", flush=True)
     elec_use = ["Timestamp"] + included_elec_load_cols + excluded_pv_legs
     elec_df = pd.read_csv(
@@ -84,13 +83,10 @@ def prepare_nist_nzertf_y2_full(
     dup_elec = int(elec_df.duplicated(subset=["timestamp_utc"]).sum())
     elec_df = elec_df.drop_duplicates(subset=["timestamp_utc"], keep="first")
 
-    # Compute panel load sum; preserve NaN when ALL channels missing or >20% missing in a row
     load_block = (
         elec_df[included_elec_load_cols].apply(pd.to_numeric, errors="coerce").astype("float32")
     )
-    # Flag implausible per-circuit spikes/negatives (< -50 W or > 15000 W)
     load_block = load_block.where((load_block >= -50.0) & (load_block <= 15000.0), np.nan)
-    # Clamp tiny meter standby noise [-50, 0) -> 0
     load_block = load_block.clip(lower=0.0)
     valid_frac_elec = load_block.notna().mean(axis=1)
     panel_load_w = (
@@ -114,7 +110,6 @@ def prepare_nist_nzertf_y2_full(
     ).drop_duplicates(subset=["timestamp_utc"], keep="first")
     del elec_df, load_block
 
-    # Load PV-minute.csv
     print("[nist-y2] Reading PV-minute.csv...", flush=True)
     pv_cols = [
         "Timestamp",
@@ -155,7 +150,6 @@ def prepare_nist_nzertf_y2_full(
     )
     del pv_df
 
-    # Load HVAC-minute.csv
     print("[nist-y2] Reading HVAC-minute.csv...", flush=True)
     hvac_cols = [
         "Timestamp",
@@ -176,13 +170,11 @@ def prepare_nist_nzertf_y2_full(
         subset=["timestamp_utc"], keep="first"
     )
     hb = hvac_df[hvac_cols[1:]].apply(pd.to_numeric, errors="coerce")
-    # Metadata shows glitch values like -17087 W on indoor unit; filter physical bounds strictly!
     hb = hb.where((hb >= -100.0) & (hb <= 15000.0), np.nan).clip(lower=0.0)
     hvac_sum = hb.sum(axis=1, min_count=len(hvac_cols[1:])).astype("float32")
     out_hvac = pd.DataFrame({"timestamp_utc": hvac_df["timestamp_utc"], "load_hvac_w": hvac_sum})
     del hvac_df, hb
 
-    # Load OutEnv-minute.csv
     print("[nist-y2] Reading OutEnv-minute.csv...", flush=True)
     oe_cols = ["Timestamp", "OutEnv_OutdoorAmbTemp", "OutEnv_RooftopWindSpeed"]
     oe_df = pd.read_csv(
@@ -210,7 +202,6 @@ def prepare_nist_nzertf_y2_full(
     )
     del oe_df
 
-    # Load SHW-minute.csv (broadband solar irradiance W/m^2)
     print("[nist-y2] Reading SHW-minute.csv (irradiance)...", flush=True)
     shw_df = pd.read_csv(
         raw / "SHW-minute.csv",
@@ -231,7 +222,6 @@ def prepare_nist_nzertf_y2_full(
     )
     del shw_df
 
-    # Align onto strict continuous 1-minute UTC grid
     t_start = min(out_elec["timestamp_utc"].min(), out_pv["timestamp_utc"].min())
     t_end = max(out_elec["timestamp_utc"].max(), out_pv["timestamp_utc"].max())
     full_grid = pd.date_range(t_start, t_end, freq="1min", tz="UTC")
@@ -239,7 +229,6 @@ def prepare_nist_nzertf_y2_full(
     for sub in (out_elec, out_pv, out_hvac, out_oe, out_shw):
         df = df.merge(sub, on="timestamp_utc", how="left")
 
-    # Cross-check redundant PV meters (inverters vs shunts vs panel legs)
     def _meter_agree(a: pd.Series, b: pd.Series) -> dict[str, Any]:
         ok = a.notna() & b.notna() & np.isfinite(a) & np.isfinite(b)
         if ok.sum() < 100:
@@ -258,9 +247,7 @@ def prepare_nist_nzertf_y2_full(
         "inv_vs_panel_legs": _meter_agree(df["pv_inv_raw_w"], df["pv_panel_legs_w"]),
     }
 
-    # Physical bounds & quality flags (no silent missing->0!)
     pv_raw_s = df["pv_inv_raw_w"].astype("float64")
-    # Small inverter night standby draw (-150..0 W) clamped to 0 W and explicitly flagged
     pv_standby_cnt = int(((pv_raw_s < 0.0) & (pv_raw_s >= -150.0)).sum())
     pv_invalid_cnt = int(((pv_raw_s < -150.0) | (pv_raw_s > 12000.0)).sum())
     pv_qual = np.full(len(df), "valid", dtype=object)
@@ -274,7 +261,6 @@ def prepare_nist_nzertf_y2_full(
         np.where(pv_qual == "clamped_standby", 0.0, np.nan),
     )
 
-    # Combine whole-building electrical load: panel circuits (non-PV, non-Instr) + HVAC
     hvac_ok = df["load_hvac_w"].notna()
     panel_ok = df["load_panel_w"].notna()
     load_obs = np.where(
@@ -290,7 +276,6 @@ def prepare_nist_nzertf_y2_full(
     df["pv_w_obs"] = pv_obs
     df["load_w_obs"] = load_obs
 
-    # Chronological 4-way split (60 / 15 / 10 / 15)
     splits_cfg = {
         "train_frac": 0.60,
         "calibration_frac": 0.15,
@@ -307,7 +292,6 @@ def prepare_nist_nzertf_y2_full(
         ),
     }
 
-    # Short-gap linear interpolation ONLY for feature continuity (<= 3 min); preserve observed masks!
     pv_filled = df["pv_w_obs"].interpolate(
         method="linear", limit=max_gap_minutes, limit_area="inside"
     )
@@ -330,7 +314,6 @@ def prepare_nist_nzertf_y2_full(
             .astype("float32")
         )
 
-    # Apply uniform building-scale factor
     df["pv_w"] = (df["pv_w_raw"] * scale_factor).astype("float32")
     df["load_w"] = (df["load_w_raw"] * scale_factor).astype("float32")
     df["pv_quality"] = np.where(pv_imp, "imputed", pv_qual)
@@ -374,7 +357,6 @@ def prepare_nist_nzertf_y2_full(
     audit["pv_meter_crosscheck"] = pv_crosscheck
     audit["imputation_comparison_train"] = imp_cmp
 
-    # Detect contiguous missing gaps >= 60 min (documents acquisition outages accurately!)
     miss_both = ~(out_df["pv_observed"] & out_df["load_observed"])
     major_gaps: list[dict[str, Any]] = []
     i = 0
@@ -399,7 +381,6 @@ def prepare_nist_nzertf_y2_full(
     audit["major_gaps_ge_60min"] = major_gaps[:25]
     audit["major_gaps_count_ge_60min"] = len(major_gaps)
 
-    # Monthly completeness summary
     out_df["_month"] = out_df["timestamp_utc"].dt.to_period("M").astype(str)
     monthly = []
     for m_str, grp in out_df.groupby("_month"):
@@ -432,7 +413,6 @@ def prepare_nist_nzertf_y2_full(
             ),
         }
 
-    # Record exact SHA-256 of every raw file consumed
     raw_files_info = {}
     for fname in (
         "Metadata-minute.csv",

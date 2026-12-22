@@ -148,7 +148,6 @@ class GRUForecaster:
         resume: bool = False,
         target_name: str = "pv_w",
     ) -> dict[str, Any]:
-        # Fit scaler strictly on training feature rows referenced by train_idx
         self.scaler_x.fit(raw_seq_features[train_idx])
         x_scaled = np.nan_to_num(
             self.scaler_x.transform(np.nan_to_num(raw_seq_features, nan=0.0)), nan=0.0
@@ -183,7 +182,6 @@ class GRUForecaster:
             self.history = list(ckpt.get("history", []))
             print(f"[GRU:{target_name}] Resumed from epoch {start_epoch - 1}", flush=True)
 
-        # Keep tensors CPU-side to conserve GPU VRAM & system RAM; slice mini-batches directly
         x_val_seq = self._gather_sequences(x_scaled, val_idx, self.seq_len)
         rng = np.random.default_rng(self.seed)
 
@@ -214,7 +212,6 @@ class GRUForecaster:
 
                 tr_rmse = math.sqrt(max(0.0, float(np.mean(losses)))) * self.y_std
 
-                # Validation pass
                 self.model.eval()  # type: ignore[union-attr]
                 val_preds: list[np.ndarray] = []
                 with torch.no_grad():
@@ -471,7 +468,6 @@ def _score_predictions_by_horizon(
                 nominal_coverage=nominal_coverage,
                 quantiles=q_dict,
             )
-    # Aggregate across all 1..H horizons
     all_q = None
     if q_lo is not None and q_hi is not None:
         all_q = {alpha / 2.0: q_lo.ravel(), 0.50: pt.ravel(), 1.0 - alpha / 2.0: q_hi.ravel()}
@@ -489,7 +485,6 @@ def _score_predictions_by_horizon(
 def _chronological_subsample(indices: np.ndarray, max_rows: int) -> np.ndarray:
     if len(indices) <= max_rows:
         return indices
-    # Strided sampling preserves full seasonal coverage across the training year
     step = max(1, len(indices) // max_rows)
     sub = indices[::step][:max_rows]
     return sub
@@ -574,7 +569,6 @@ def train_forecast_suite(
         "net_demand_comparison": {},
     }
 
-    # Cache predictions on calibration and locked_test for error-block extraction & evaluation plots
     cal_cache: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]] = {}
     test_cache: dict[str, dict[str, dict[str, np.ndarray]]] = {}
 
@@ -623,7 +617,6 @@ def train_forecast_suite(
             "models": {},
         }
 
-        # --- 1. Persistence Baseline ---
         if m_cfg.get("persistence", {}).get("enabled", True):
             now_col = (
                 "pv_w_now"
@@ -679,7 +672,6 @@ def train_forecast_suite(
                 flush=True,
             )
 
-        # --- 2. Ridge Regression (multi-horizon linear model) ---
         if m_cfg.get("ridge", {}).get("enabled", True):
             t0 = time.perf_counter()
             scaler = StandardScaler().fit(x_np[tr_idx])
@@ -769,7 +761,6 @@ def train_forecast_suite(
                 flush=True,
             )
 
-        # --- 3. HistGradientBoostingRegressor (tree baseline + quantile comparison) ---
         if m_cfg.get("hgb", {}).get("enabled", True):
             t0 = time.perf_counter()
             hc = m_cfg["hgb"]
@@ -810,7 +801,6 @@ def train_forecast_suite(
                 p_te[:, k] = reg.predict(x_te_h)
 
                 if fit_q:
-                    # Fit quantile regressors at 5% and 95% (reported for comparison vs split-conformal)
                     rq_lo = HistGradientBoostingRegressor(
                         loss="quantile",
                         quantile=alpha / 2.0,
@@ -829,7 +819,6 @@ def train_forecast_suite(
                         min_samples_leaf=int(hc.get("min_samples_leaf", 40)),
                         random_state=seed + 200 + k,
                     )
-                    # Subsample slightly tighter for quantile trees to stay fast & low-RAM
                     q_sub = _chronological_subsample(sub_tr, 60000)
                     rq_lo.fit(x_np[q_sub], y_mat[q_sub, k])
                     rq_hi.fit(x_np[q_sub], y_mat[q_sub, k])
@@ -931,7 +920,6 @@ def train_forecast_suite(
                 flush=True,
             )
 
-        # --- 4. Compact PyTorch GRU (RTX 5060 CUDA when available) ---
         if m_cfg.get("gru", {}).get("enabled", True):
             gc = m_cfg["gru"]
             t0 = time.perf_counter()
@@ -944,9 +932,7 @@ def train_forecast_suite(
             seq_val = val_idx[val_idx >= gru_seq_len]
             seq_te = te_idx[te_idx >= gru_seq_len]
 
-            # Ensure enough sequential rows
             if len(seq_tr) >= 128 and len(seq_val) >= 32 and len(seq_te) >= 32:
-                # Filter out windows containing NaNs in raw features within [t-seq_len+1..t]
                 row_finite = np.all(np.isfinite(gru_raw_x), axis=1)
                 prefix_bad = np.concatenate(([0], np.cumsum(~row_finite)))
 
@@ -1023,7 +1009,6 @@ def train_forecast_suite(
                 )
                 dt_s = round(time.perf_counter() - t0, 2)
 
-                # Save conformal metadata JSON alongside PT checkpoint
                 meta_path = out_dir / f"gru_{target}_meta.json"
                 meta_path.write_text(
                     json.dumps(
@@ -1072,7 +1057,6 @@ def train_forecast_suite(
                     flush=True,
                 )
 
-        # Select winning model strictly on VALIDATION RMSE (never locked_test!)
         best_name = min(
             target_res["models"].keys(),
             key=lambda mn: target_res["models"][mn]["validation"]["overall_1_to_15"]["rmse_w"],
@@ -1092,7 +1076,6 @@ def train_forecast_suite(
         }
         results["targets"][target] = target_res
 
-        # Save representative locked-test prediction sample (first 2880 valid test rows ~2 days) for dashboard & figures
         chosen_te = test_cache[target][best_name]
         save_n = min(4320, len(chosen_te["true"]))
         np.savez_compressed(
@@ -1107,11 +1090,9 @@ def train_forecast_suite(
             model_name=best_name,
         )
 
-    # Build calibration ordered error-block library for adaptive_reserve controller
     if "pv_w" in results["selected_models"] and "load_w" in results["selected_models"]:
         pv_best = results["selected_models"]["pv_w"]["model_name"]
         ld_best = results["selected_models"]["load_w"]["model_name"]
-        # Use Ridge or HGB calibration arrays if GRU dropped rows so shapes match safely
         pv_pair = cal_cache["pv_w"][pv_best]
         ld_pair = cal_cache["load_w"][ld_best]
         blk_source = f"pv={pv_best},load={ld_best}"
@@ -1129,7 +1110,6 @@ def train_forecast_suite(
             "source_models": blk_source,
         }
 
-        # Compare indirect (load_pred - pv_pred) vs direct net_demand_w on locked_test if available
         if "net_demand_w" in results["selected_models"]:
             net_best = results["selected_models"]["net_demand_w"]["model_name"]
             pv_t = test_cache["pv_w"].get(pv_best)
@@ -1150,7 +1130,6 @@ def train_forecast_suite(
                     "direct_model_used": net_best,
                 }
 
-    # Persist master registry & evaluation summary
     reg_path = out_dir / "registry.json"
     reg_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(f"\n[train] Saved registry & metrics to {reg_path}", flush=True)

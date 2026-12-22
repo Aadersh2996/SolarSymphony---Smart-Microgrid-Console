@@ -140,7 +140,6 @@ def _make_naive_forecast_msg(
 ) -> ForecastMessage:
     """Past-only causal persistence forecast for synthetic scenarios lacking historical model context."""
     now_v = float(max(0.0, series[step])) if np.isfinite(series[step]) else 0.0
-    # Slight horizon widening based on recent volatility observed strictly <= step
     lo_idx = max(0, step - 30)
     recent = series[lo_idx : step + 1]
     recent = recent[np.isfinite(recent)]
@@ -220,7 +219,6 @@ def _precompute_model_forecasts(
                     preds, qh, target=target, pv_upper_cap=meta.get("pv_upper_cap_w")
                 )
                 pt[v_arr], lo[v_arr], hi[v_arr] = p_b, l_b, h_b
-            # Fallback for initial warmup steps before seq_len
             fb_mask = np.ones(n, dtype=bool)
             fb_mask[valid_idx] = False
             now_v = np.nan_to_num(trace_df[target].to_numpy(dtype=np.float64), nan=0.0)
@@ -270,7 +268,6 @@ def _load_replay_trace(
     """Load historical trace with a causal warmup prefix so features & GRU sequences are warm."""
     p = Path(data_path or "data/processed/nist_nzertf_y2_minute.parquet")
     if not p.exists():
-        # Graceful fallback to offline synthetic fixture if historical parquet is missing
         p_fix = Path("tests/fixtures/sample_minute.csv")
         if p_fix.exists():
             df = pd.read_csv(p_fix)
@@ -293,15 +290,12 @@ def _load_replay_trace(
     sp_idx = np.where(df["split"].to_numpy() == split)[0]
     if len(sp_idx) == 0:
         raise ValueError(f"Split '{split}' empty in {p}.")
-    # Pick a clean window with valid observed values if offset=0
     start_abs = int(sp_idx[0]) + start_offset
     end_abs = min(int(sp_idx[-1]) + 1, start_abs + duration_steps)
     warmup = 120
     slice_start = max(0, start_abs - warmup)
     actual_warmup = start_abs - slice_start
     sub = df.iloc[slice_start:end_abs].reset_index(drop=True)
-    # Fill any long gap ONLY for replay simulator input with quality flag preserved
-    # (never alter original processed file!)
     sub["pv_w"] = sub["pv_w"].interpolate(limit=10).ffill().bfill().clip(lower=0.0)
     sub["load_w"] = sub["load_w"].interpolate(limit=10).ffill().bfill().clip(lower=0.0)
     sub["true_event_label"] = "historical_replay"
@@ -346,7 +340,6 @@ def execute_simulation_run(
     if final_dir.exists() and not overwrite:
         raise FileExistsError(f"Run directory already exists: {final_dir}. Refusing to overwrite.")
 
-    # Load and apply per-run overrides onto validated plant/control configs
     plant_base = load_plant_config(plant_cfg_path)
     plant_cfg = PlantConfig(
         **{
@@ -360,7 +353,6 @@ def execute_simulation_run(
     ctrl_cfg = load_control_config(control_cfg_path)
     created_utc = datetime.now(timezone.utc).isoformat()
 
-    # Load trace
     if req.mode == "replay":
         trace_df, trace_meta = _load_replay_trace(
             req.split, req.start_offset_steps, req.duration_steps
@@ -369,7 +361,6 @@ def execute_simulation_run(
         faults_spec: list[dict[str, Any]] = []
         tasks_spec: list[dict[str, Any]] = []
         if req.enable_dr:
-            # Attach illustrative flexible pump task onto replay trace too when enabled
             tasks_spec = [
                 {
                     "id": "pump_01",
@@ -406,7 +397,6 @@ def execute_simulation_run(
     if eval_len <= 0:
         raise ValueError("Trace evaluation window is empty.")
 
-    # Inject faults (labels strictly kept separate from detector inputs!)
     eval_slice = trace_df.iloc[warmup_rows:].reset_index(drop=True)
     if faults_spec:
         corrupted_eval, truth_is_fault = inject_faults(eval_slice, faults_spec)
@@ -465,7 +455,6 @@ def execute_simulation_run(
     fault_mon = FaultQualityMonitor(ctrl_cfg.fault_tolerance, plant_cfg)
     rng = np.random.default_rng(req.seed)
 
-    # Initial plant state
     t0 = pd.to_datetime(corrupted_eval["timestamp_utc"].iloc[0], utc=True).to_pydatetime()
     init_pv = float(eval_slice["pv_w"].iloc[0])
     init_ld = float(eval_slice["load_w"].iloc[0])
@@ -517,7 +506,6 @@ def execute_simulation_run(
             if imp_lim is not None and plant_cfg.grid_import_limit_w is not None:
                 imp_lim = min(imp_lim, plant_cfg.grid_import_limit_w)
 
-            # 1. Fault/Quality check (NO truth labels passed!)
             f_rep = fault_mon.validate(
                 run_id=run_id,
                 step=i,
@@ -530,7 +518,6 @@ def execute_simulation_run(
             )
             detected_faults.append(bool(f_rep.fault_flags))
 
-            # Safe current input proxy when a channel is invalid (last valid observed or 0)
             ctrl_pv = (
                 obs_pv_val
                 if (f_rep.channel_quality.get("pv_w") == "valid" and obs_pv_val is not None)
@@ -551,7 +538,6 @@ def execute_simulation_run(
                 else plant_state.battery_wh
             )
 
-            # 2. Forecast message (real trained model on replay, causal persistence on synthetic)
             if pre_fc is not None:
                 pv_pt, pv_lo, pv_hi, ld_pt, ld_lo, ld_hi, vers = pre_fc
                 ai = warmup_rows + i
@@ -603,7 +589,6 @@ def execute_simulation_run(
                     rng=rng,
                 )
 
-            # 3. Decision: coordinated agents vs centralized controller
             sim_agent_fail = (
                 "forecast"
                 if str(corrupted_eval["injected_fault_type"].iloc[i]) == "agent_timeout"
@@ -705,7 +690,6 @@ def execute_simulation_run(
                 lat_ms = (time.perf_counter() - t_c0) * 1000.0
                 rejected = []
 
-            # 4. Plant independently enforces constraints on TRUE physical PV/load!
             plant_state_in = PlantState(
                 run_id=run_id,
                 step=i,
@@ -723,7 +707,6 @@ def execute_simulation_run(
                 grid_import_limit_w=imp_lim,
                 extra_flags=f_rep.fault_flags,
             )
-            # Advance timestamp by step_seconds
             plant_state = PlantState(
                 run_id=run_id,
                 step=next_ps.step,
@@ -864,7 +847,6 @@ def execute_simulation_run(
             "coordinator_events": coordinator.events,
         }
 
-        # Atomic temp-directory write then rename (Handbook Ch. 22)
         tmp_dir = out_root / f".tmp_{run_id}_{uuid.uuid4().hex[:6]}"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         steps_df.to_csv(tmp_dir / "steps.csv", index=False)
@@ -957,7 +939,6 @@ def run_experiment_suite(
         "agent_coordination_comparison": {},
     }
 
-    # 1. Historical locked-test daily paired comparison (identical trace & initial SOC!)
     print(
         f"\n[compare] Running {n_days}-day locked_test comparison across {len(controllers)} controllers...",
         flush=True,
@@ -1037,7 +1018,6 @@ def run_experiment_suite(
                 }
         suite["historical_daily_comparison"]["summary_by_controller"] = agg
 
-        # Paired comparisons vs reactive_ramp
         paired = {}
         ref = daily_df.loc[daily_df["controller"] == "reactive_ramp"].sort_values("day")
         for ctrl in ("fixed_reserve", "forecast_aware", "adaptive_reserve"):
@@ -1057,7 +1037,6 @@ def run_experiment_suite(
                 }
         suite["historical_daily_comparison"]["paired_vs_reactive"] = paired
 
-    # 2. Representative synthetic scenarios across controllers
     print("[compare] Running synthetic scenario matrix...", flush=True)
     scen_list = [
         "cloud_ramp",
@@ -1094,7 +1073,6 @@ def run_experiment_suite(
             scen_summary[sn][ctrl] = res["metrics"]
     suite["synthetic_scenario_comparison"] = scen_summary
 
-    # 3. Ablations on day 0 locked_test (ordered vs IID error blocks, reserve check on vs off)
     print("[compare] Running adaptive-reserve ablations...", flush=True)
     ab_configs = [
         ("ordered_res_check_on", "ordered", True),
@@ -1123,7 +1101,6 @@ def run_experiment_suite(
         )
         suite["ablations"][label] = res["metrics"]
 
-    # 4. Demand response comparison (beneficial window vs no-benefit window)
     print("[compare] Running demand-response scheduling comparison...", flush=True)
     for dr_scen in ("flexible_pump_beneficial", "flexible_pump_no_benefit"):
         df_s, meta_s = generate_scenario(dr_scen)
@@ -1206,7 +1183,6 @@ def run_experiment_suite(
             pair_out[pol] = s_out
         suite["demand_response_comparison"][dr_scen] = pair_out
 
-    # 5. Fault tolerance & genuine cloud vs fault evaluation (+ Isolation Forest ablation)
     print("[compare] Running fault-injection & genuine-cloud evaluations...", flush=True)
     for f_scen in ("fault_missing_pv", "fault_bias_stuck_stale", "genuine_cloud_vs_fault"):
         for checks_on in (True, False):
@@ -1238,7 +1214,6 @@ def run_experiment_suite(
                 "detection": res["metrics"].get("fault_detection"),
             }
 
-    # Optional Isolation Forest ablation on fault_bias_stuck_stale
     clean_tr, _ = generate_scenario("clear_solar", duration_steps=1440, seed=55)
     f_df, f_meta = generate_scenario("fault_bias_stuck_stale", duration_steps=420, seed=110)
     cor_df, truth_f = inject_faults(f_df, f_meta["faults"])
@@ -1249,7 +1224,6 @@ def run_experiment_suite(
     )
     suite["fault_tolerance_evaluation"]["isolation_forest_ablation"] = if_res
 
-    # 6. Centralized vs Coordinated agent comparison
     print("[compare] Running centralized vs coordinated agent comparison...", flush=True)
     for ag_mode in ("centralized", "coordinated"):
         res = execute_simulation_run(

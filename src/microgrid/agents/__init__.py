@@ -188,7 +188,6 @@ class LoadAgent:
             )
 
         cap_w = grid_import_cap_w if grid_import_cap_w is not None else 450.0
-        # Available headroom above critical load accounting for battery reserve
         reserve_ok = battery_wh > (cfg.e_min_wh + battery_report.discharge_reserve_wh)
         dis_avail = battery_report.max_discharge_w if reserve_ok else 0.0
         available_margin_w = (pv_now_w + cap_w + dis_avail) - load_now_w
@@ -258,11 +257,9 @@ class Coordinator:
         t0 = time.perf_counter()
         rejected: list[str] = []
 
-        # Validate fault-report message contract
         if fault_report.run_id != run_id or fault_report.step != step:
             rejected.append("fault_report_mismatch")
 
-        # Handle degraded/fault fallback before running planning
         if fault_report.fallback_recommended and fault_report.fallback_reason == "zero_battery":
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             cmd = ControlRequestMessage(
@@ -291,7 +288,6 @@ class Coordinator:
                 load_report=None,
             )
 
-        # Agent failure simulation (e.g., unavailable battery/load/forecast agent)
         if simulate_agent_failure in ("battery", "load", "coordinator"):
             rejected.append(f"agent_unavailable:{simulate_agent_failure}")
             fb = self.ctrl_cfg.agents.on_agent_failure
@@ -395,10 +391,8 @@ class Coordinator:
         if load_rep.run_id != run_id or load_rep.step != step:
             rejected.append("load_report_mismatch")
 
-        # Include scheduled flexible load in net demand presented to dispatch policy
         total_net_now = (load_now_w + load_rep.active_flexible_load_w) - pv_now_w
 
-        # Fault-degraded non-critical PV fault -> reactive fallback
         if fault_report.fallback_recommended:
             dec = compute_decision(
                 "reactive_ramp",
@@ -443,7 +437,6 @@ class Coordinator:
             res_conflict = dec.reserve_conflict
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        # Timeout safety enforcement
         if elapsed_ms > self.ctrl_cfg.agents.timeout_ms:
             rejected.append("coordinator_timeout")
             cmd = ControlRequestMessage(

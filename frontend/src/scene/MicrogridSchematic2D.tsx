@@ -9,12 +9,6 @@ interface Props {
   reducedMotion?: boolean;
 }
 
-/**
- * Accessible 2D SVG schematic fallback for WebGL-disabled environments or reduced motion.
- * Strictly obeys binding sign convention:
- *   B_t > 0 => Battery discharging INTO bus; B_t < 0 => Charging FROM bus.
- *   G_t > 0 => Grid import INTO bus; G_t < 0 => Grid export FROM bus.
- */
 export const MicrogridSchematic2D: React.FC<Props> = ({
   step,
   selectedNode,

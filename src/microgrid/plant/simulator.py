@@ -35,8 +35,8 @@ class FeasibilityEnvelope:
 
     max_charge_magnitude_w: float
     max_discharge_w: float
-    feasible_min_b_w: float  # -max_charge_magnitude_w
-    feasible_max_b_w: float  # +max_discharge_w
+    feasible_min_b_w: float
+    feasible_max_b_w: float
     ramp_band_min_b_w: float
     ramp_band_max_b_w: float
     intersection_min_b_w: float | None
@@ -183,7 +183,6 @@ def step_plant(
     if clipped:
         flags.append("battery_clipped")
 
-    # Apply directional battery energy update (B > 0 discharge, B < 0 charge)
     dt_h = cfg.dt_h
     e_after = (
         battery_before
@@ -196,7 +195,6 @@ def step_plant(
         )
     e_after = _clamp(e_after, e_min, e_max)
 
-    # Power balance at point of connection (G > 0 import, G < 0 export)
     raw_grid_w = net_demand_w - applied_b_w
     imp_cap = cfg.grid_import_limit_w if grid_import_limit_w is None else grid_import_limit_w
     exp_cap = cfg.grid_export_limit_w if grid_export_limit_w is None else grid_export_limit_w
@@ -210,7 +208,6 @@ def step_plant(
         shortfall_w = grid_w - imp_cap
         grid_w = imp_cap
         unserved_load_w = shortfall_w
-        # Shed flexible load before critical load if interruption is forced by a hard grid limit
         flex_shed = min(flexible_load_w, shortfall_w)
         critical_interrupted_w = max(0.0, shortfall_w - flex_shed)
         flags.append("grid_import_capped_unserved")
@@ -226,7 +223,6 @@ def step_plant(
     pv_used_w = max(0.0, pv_w - curtailment_w)
     served_load_w = total_load_w - unserved_load_w
 
-    # Conservation check: served_load_w - pv_used_w - applied_b_w - grid_w == 0
     balance_error_w = served_load_w - pv_used_w - applied_b_w - grid_w
     if abs(balance_error_w) > 1e-6:
         raise RuntimeError(f"Power balance conservation error: {balance_error_w:.8f} W")
@@ -274,7 +270,7 @@ def step_plant(
     next_state = PlantState(
         run_id=state.run_id,
         step=state.step + 1,
-        time_utc=state.time_utc,  # Caller advances timestamp by step_seconds
+        time_utc=state.time_utc,
         battery_wh=float(e_after),
         previous_grid_w=float(grid_w),
     )

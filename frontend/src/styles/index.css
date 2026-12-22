@@ -48,7 +48,6 @@
   );
 }
 
-/* Fix native select/option contrast in Chromium dark and light modes */
 select,
 select option,
 select optgroup {
@@ -128,7 +127,6 @@ body,
   border-radius: 0.625rem;
 }
 
-/* Keep light-mode accent and muted labels crisp over bright translucent glass */
 html:not(.dark) .text-slate-400 {
   color: #475569;
 }
@@ -149,7 +147,6 @@ html:not(.dark) .text-rose-400 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Reduced motion utility */
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
@@ -167,7 +164,6 @@ html:not(.dark) .text-rose-400 {
   }
 }
 
-/* Custom slim scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

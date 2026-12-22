@@ -1,6 +1,6 @@
 # SolarSymphony — Conference Publication & Patent Technical Evidence Package
 
-> **Important Honesty & Legal Notice:** All numerical values, figures, and tables in this package are generated **exclusively** from real public-domain NIST NZERTF Year 2 data (`sha256=e81f337c8f35c84e`), real NASA POWER 2024 gridded context data, actual RTX 5060 PyTorch GRU / Ridge / HGB training runs, and deterministic simulation logs saved in `reports/runs/` and `experiments/manifests/`. Nothing is mocked or fabricated. **This document is NOT legal advice**; patentability and conference acceptance remain uncertain and require formal prior-art search, novelty evaluation, and patent-attorney review.
+> **Notes & Legal Disclaimer:** All numerical values, figures, and tables here come from public-domain NIST NZERTF Year 2 data (`sha256=e81f337c8f35c84e`), NASA POWER 2024 gridded context data, RTX 5060 PyTorch GRU / Ridge / HGB runs, and saved simulation logs under `reports/runs/` and `experiments/manifests/`. **This document is not legal advice**; patentability and venue acceptance require formal prior-art search and legal review.
 
 ## 1. Publication Figures (`reports/figures/`, 300 DPI PNG)
 

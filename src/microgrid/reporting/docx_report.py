@@ -91,7 +91,6 @@ def _add_styled_table(
     tbl.autofit = False
     _set_table_borders(tbl)
 
-    # Header row with repeating tblHeader & cantSplit
     hdr_row = tbl.rows[0]
     tr_pr = hdr_row._tr.get_or_add_trPr()
     tr_pr.append(OxmlElement("w:tblHeader"))
@@ -221,7 +220,6 @@ def generate_academic_docx(
 
     doc = Document()
 
-    # Page margins & typography
     for sec in doc.sections:
         sec.top_margin = Inches(0.85)
         sec.bottom_margin = Inches(0.8)
@@ -229,14 +227,12 @@ def generate_academic_docx(
         sec.right_margin = Inches(0.9)
         sec.different_first_page_header_footer = True
 
-        # Running header
         hdr = sec.header.paragraphs[0]
         hdr.alignment = WD_ALIGN_PARAGRAPH.RIGHT
         hr = hdr.add_run("SolarSymphony  |  Renewable Energy Forecasting & Smart Grid Balancing")
         hr.font.size = Pt(8)
         hr.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
 
-        # Running footer with page number
         ftr = sec.footer.paragraphs[0]
         ftr.alignment = WD_ALIGN_PARAGRAPH.CENTER
         fr1 = ftr.add_run("Academic Major Project Report  ·  Page ")
@@ -267,7 +263,6 @@ def generate_academic_docx(
         st.paragraph_format.space_before = Pt(12 if lvl == "Heading 1" else 8)
         st.paragraph_format.space_after = Pt(4)
 
-    # ================= TITLE PAGE =================
     p_top = doc.add_paragraph()
     p_top.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_top.paragraph_format.space_before = Pt(48)
@@ -326,7 +321,6 @@ def generate_academic_docx(
     rn.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
     doc.add_page_break()
 
-    # ================= FRONT MATTER =================
     doc.add_heading("Declaration and Certificate (Editable Template)", level=1)
     doc.add_paragraph(
         'I/We declare that this report titled "Renewable Energy Forecasting & Smart Grid Balancing" '
@@ -512,7 +506,6 @@ def generate_academic_docx(
     )
     doc.add_page_break()
 
-    # ================= CHAPTER 1 =================
     doc.add_heading("1. Introduction", level=1)
     doc.add_paragraph(
         "Distributed solar photovoltaic (PV) generation is a cornerstone of clean, building-scale energy systems, "
@@ -539,7 +532,6 @@ def generate_academic_docx(
         "learning, TinyML deployment, and distributed microservices are designated optional future extensions."
     )
 
-    # ================= CHAPTER 2 =================
     doc.add_heading("2. Literature Survey and Technical Background", level=1)
     doc.add_paragraph(
         "Prior research establishes strong foundations across solar forecasting, conformal uncertainty quantification, "
@@ -671,7 +663,6 @@ def generate_academic_docx(
         "ablations."
     )
 
-    # ================= CHAPTER 3 =================
     doc.add_heading("3. Proposed Solution and Architecture", level=1)
     doc.add_paragraph(
         "SolarSymphony executes all six integrated modules in a single deterministic loop per one-minute step t: "
@@ -695,7 +686,6 @@ def generate_academic_docx(
         "Consistent with Kritzinger et al. (2018), simulator-only execution is never labelled a validated physical digital twin."
     )
 
-    # ================= CHAPTER 4 =================
     doc.add_heading("4. Mathematical Formulation and Computational Operation", level=1)
     doc.add_paragraph(
         "All Python modules, API contracts, dashboard visualizations, tests, and ESP-IDF C firmware share one "
@@ -752,7 +742,6 @@ def generate_academic_docx(
         col_widths_in=[2.0, 1.9, 2.6],
     )
 
-    # ================= CHAPTER 5 =================
     doc.add_heading("5. Design Specification", level=1)
     doc.add_paragraph(
         "The software stack runs fully offline/locally on Windows (Python 3.10.11, NumPy 2.1.3, pandas 2.2.3, "
@@ -836,7 +825,6 @@ def generate_academic_docx(
                 col_widths_in=[1.1, 0.8, 1.55, 1.55, 1.55],
             )
 
-    # ================= CHAPTER 6 =================
     doc.add_heading("6. Verification, Simulation and Validation", level=1)
     doc.add_paragraph(
         "Automated verification spans 20 pytest unit and integration tests covering: the hand-checked 200 W × 1 min "
@@ -852,7 +840,6 @@ def generate_academic_docx(
         "Physical hardware validation (ESP32 UART loopback, sensor calibration, low-voltage DC bench test) is NOT YET PERFORMED."
     )
 
-    # ================= CHAPTER 7 =================
     doc.add_heading("7. Project Progression and Review Milestones", level=1)
     ms_rows = [
         [
@@ -924,7 +911,6 @@ def generate_academic_docx(
         col_widths_in=[0.4, 2.5, 2.3, 1.3],
     )
 
-    # ================= CHAPTER 8 =================
     doc.add_heading("8. Implementation, Results and Outcomes", level=1)
     doc.add_heading("8.1 Forecasting Evaluation (Locked Test Split)", level=2)
     if reg and "targets" in reg:
@@ -1260,7 +1246,6 @@ def generate_academic_docx(
         width_in=5.5,
     )
 
-    # Embed real dashboard screenshots if captured
     for fn, cap in [
         (
             "fig12_dashboard_overview.png",
@@ -1274,7 +1259,6 @@ def generate_academic_docx(
         if (Path("reports/figures") / fn).exists():
             _add_figure(doc, f"reports/figures/{fn}", cap)
 
-    # ================= CHAPTER 9 =================
     doc.add_heading("9. Sustainable Development Goals (SDG) Alignment", level=1)
     sdg_rows = [
         [
@@ -1311,7 +1295,6 @@ def generate_academic_docx(
         col_widths_in=[0.8, 2.1, 3.6],
     )
 
-    # ================= CHAPTER 10 =================
     doc.add_heading("10. Applications, Limitations and Conclusion", level=1)
     doc.add_paragraph(
         "SolarSymphony serves as a reproducible building-scale microgrid research workbench, teaching demonstrator, "
@@ -1329,7 +1312,6 @@ def generate_academic_docx(
         "ESP32 bench verification."
     )
 
-    # ================= CHAPTER 11 =================
     doc.add_heading("11. References (IEEE Style — Verified Sources)", level=1)
     refs = [
         '[1] A. H. Fanney et al., "Net-zero and beyond! Design and performance of NIST\'s net-zero energy residential test facility," Energy and Buildings, vol. 101, pp. 95–109, 2015. doi: 10.1016/j.enbuild.2015.05.002.',
@@ -1356,7 +1338,6 @@ def generate_academic_docx(
         for r in rp.runs:
             r.font.size = Pt(8.5)
 
-    # ================= APPENDICES =================
     doc.add_page_break()
     doc.add_heading("Appendices", level=1)
 

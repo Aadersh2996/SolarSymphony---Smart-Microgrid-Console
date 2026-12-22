@@ -1,28 +1,30 @@
-# System Architecture (`docs/ARCHITECTURE.md`)
+# Architecture Overview
 
-SolarSymphony implements all six required microgrid capabilities as **one integrated, local-first software system** with clean module boundaries:
+SolarSymphony groups forecasting, dispatch, simulation, fault checks, demand response, and typed agent coordination into one local Python package plus a React dashboard.
 
-1. **Uncertainty-Aware Forecasting** (`src/microgrid/forecast/`): Strictly causal features, persistence → Ridge → `HistGradientBoostingRegressor` (point + quantile) → compact PyTorch GRU (`cuda:0` RTX 5060), split-conformal 90% prediction intervals calibrated on `calibration`, selected strictly on `validation`, evaluated on `locked_test`.
-2. **Smart-Grid Balancing** (`src/microgrid/control/`): `no_battery`, `reactive_ramp`, `fixed_reserve`, `forecast_aware` (15-step L-BFGS-B rolling MPC-style planner), and `adaptive_reserve` (ordered calibration error-block library vs IID ablation, optional reserve check).
-3. **Deterministic Simulator Core** (`src/microgrid/plant/`): Independent plant step enforcing physical energy limits, directional efficiencies (`0.95` charge, `0.95` discharge; `0.9025` round-trip), ramp-band intersection, curtailment, and unserved load. Modes: `replay` (historical), `scenario` (seeded synthetic), `hil` (ESP32 serial + simulated plant), `physical` (disconnected by default).
-4. **In-Process Multi-Agent Coordination** (`src/microgrid/agents/`): `ForecastAgent`, `BatteryAgent`, `LoadAgent`, and `Coordinator` communicating via Pydantic v2 typed messages (`v`, `run_id`, `step`, `timestamp_utc`, `status`, units), rejecting stale/mismatched messages and applying explicit fallbacks on timeouts/failures.
-5. **Predictive Deficit Detection & Demand Response** (`src/microgrid/scheduling/`): Estimates point and adverse-scenario shortfalls across the 15-minute window and schedules eligible flexible tasks (`pump_01` illustrative example) before deadlines while prioritizing critical loads.
-6. **Fault Tolerance & Recovery** (`src/microgrid/faults/`): Deterministic timestamp freshness/ordering, range, stuck-sensor, MAD upward-spike (preserving genuine cloud drops), and battery-physics consistency checks with hysteresis recovery (`recovery_consecutive_valid = 5`) and optional Isolation Forest ablation.
+## Modules
+- `forecast/` — causal lags/rolling/cyclical/weather features; Persistence, Ridge, `HistGradientBoostingRegressor`, and PyTorch GRU with split-conformal 90% intervals (`calibration` residuals, `validation` selection, `locked_test` evaluation).
+- `control/` — `no_battery`, `reactive_ramp`, `fixed_reserve`, `forecast_aware` (15-step L-BFGS-B planner), and `adaptive_reserve` (ordered calibration error-block library).
+- `plant/` — decoupled deterministic simulator enforcing SOC bounds, directional efficiency (`0.95` each way, `0.9025` round-trip), power limits, and ramp-band intersections. Supports `replay`, `scenario`, `hil` (template), and `physical` (disconnected).
+- `agents/` — in-process `ForecastAgent`, `BatteryAgent`, `LoadAgent`, and `Coordinator` passing strict Pydantic v2 messages (`v`, `run_id`, `step`, timestamps, units) with stale/mismatch rejection and fallbacks.
+- `scheduling/` — point and adverse-scenario deficit estimates plus deadline-aware flexible-load scheduling (`pump_01` illustrative task).
+- `faults/` — schema, timestamp freshness, range, non-zero stuck sensor, asymmetric upward-spike MAD rule (preserves true downward cloud drops), and battery-physics consistency checks with `n=5` hysteresis recovery. Includes an `IsolationForest` ablation.
+- `api/` & `transport/` — localhost FastAPI (`127.0.0.1:8000`) with REST/SSE/WebSocket plus an optional disconnected-by-default ESP32 serial adapter.
 
-## Data Flow (Per 1-Minute Step `t`)
+## Per-Step Flow (1 min)
+```text
+Observation (t)
+  -> FaultQualityMonitor
+  -> ForecastAgent (features <= t -> t+1..t+15, 90% CI)
+  -> BatteryAgent (feasible range + reserve bounds)
+  -> LoadAgent (deficit + flexible task schedule)
+  -> Coordinator (reconcile & log reason/latency)
+  -> Plant simulator (independent constraint enforcement)
+  -> steps.csv / metrics.json / manifest.json / events.json / SQLite
+  -> FastAPI -> React + Three.js dashboard (or 2D fallback)
 ```
-Trace/Sensor Observation (t)
-  → FaultQualityMonitor (no truth labels!)
-  → ForecastAgent (causal features ≤ t → t+1..t+15, 90% CI)
-  → BatteryAgent (feasible [−P_ch, +P_dis] & error-block reserves)
-  → LoadAgent (deficit detection + flexible task window scheduling)
-  → Coordinator (reconcile, enforce priorities, log reason & latency)
-  → Plant Simulator (independent enforcement, energy balance check)
-  → Atomic Logs (steps.csv, metrics.json, manifest.json, events.json, SQLite)
-  → FastAPI (127.0.0.1:8000) → React/TypeScript/Three.js Dashboard (+ 2D fallback)
-```
 
-## Non-Negotiable Boundaries
-- `plant` never imports `control`, `forecast`, `agents`, or `api`.
-- All core modules are callable from CLI/pytest without a browser or ESP32.
-- Simulator-only execution is **never** labelled as a validated physical digital twin.
+## Boundaries
+- `plant` does not import `control`, `forecast`, `agents`, or `api`.
+- Core modules run from CLI or `pytest` without a browser or ESP32.
+- Simulator runs are not labelled as a validated physical digital twin.

@@ -114,7 +114,6 @@ export const App: React.FC = () => {
       setSteps(rows);
       setMetrics(met?.metrics || null);
       setEvents(met?.events || null);
-      // Default to peak-solar active step so 3D scene immediately shows live PV, battery & grid flows
       let bestIdx = Math.max(0, rows.length - 1);
       let maxPv = -1;
       for (let i = 0; i < rows.length; i++) {
@@ -192,7 +191,6 @@ export const App: React.FC = () => {
 
   return (
     <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
-      {/* Full-site Dark / Light Background Artwork (cropped from frontend/bg/) */}
       <div
         className="app-bg-layer"
         style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 1 : 0 }}
@@ -205,7 +203,6 @@ export const App: React.FC = () => {
       />
       <div className="app-bg-scrim" aria-hidden="true" />
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-60 sidebar-glass flex flex-col transition-transform lg:relative lg:z-20 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
@@ -259,7 +256,6 @@ export const App: React.FC = () => {
         </div>
       </aside>
 
-      {/* Main Column */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-14 px-4 header-glass flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

@@ -48,7 +48,6 @@ def forecast_metrics(
         out["picp"] = round(float(np.mean(inside)), 4)
         out["mpiw_w"] = round(float(np.mean(width)), 4)
         out["coverage_gap"] = round(float(np.mean(inside) - nominal_coverage), 4)
-        # Winkler / Interval score at alpha = 1 - nominal_coverage
         alpha = 1.0 - nominal_coverage
         below = np.maximum(0.0, yl[ok] - yt[ok])
         above = np.maximum(0.0, yt[ok] - yu[ok])
@@ -200,7 +199,6 @@ def fault_detection_metrics(
     fpr = fp / (fp + tn) if (fp + tn) > 0 else None
     precision = tp / (tp + fp) if (tp + fp) > 0 else None
 
-    # Time to detect for each contiguous fault segment
     ttd: list[int] = []
     rec_times: list[int] = []
     i = 0
@@ -214,7 +212,6 @@ def fault_detection_metrics(
             det_hits = np.where(yp[start:end])[0]
             if len(det_hits):
                 ttd.append(int(det_hits[0]))
-            # Steps after fault end until detector clears
             after = np.where(~yp[end:])[0]
             if len(after):
                 rec_times.append(int(after[0]))

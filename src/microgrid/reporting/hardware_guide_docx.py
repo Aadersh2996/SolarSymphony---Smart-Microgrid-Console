@@ -131,7 +131,6 @@ def generate_hil_diagram(
                 bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.2, "alpha": 0.92},
             )
 
-    # Zone A: Laptop Host (Implemented)
     zone(0.3, 1.0, 4.1, 4.65, "DOMAIN A — HOST LAPTOP (IMPLEMENTED)", "#0284c7", "-")
     box(
         0.65,
@@ -161,7 +160,6 @@ def generate_hil_diagram(
         "#334155",
     )
 
-    # Zone B: ESP32 HIL (Template Only)
     zone(5.25, 1.0, 2.75, 4.65, "DOMAIN B — ESP32 (TEMPLATE ONLY)", "#d97706", "--")
     box(
         5.55,
@@ -182,7 +180,6 @@ def generate_hil_diagram(
         "#64748b",
     )
 
-    # Zone C: Future Low-Voltage Isolated DC Demonstrator
     zone(8.85, 1.0, 3.45, 4.65, "DOMAIN C — LOW-VOLTAGE DC RIG (FUTURE)", "#059669", ":")
     box(
         9.18,
@@ -212,15 +209,12 @@ def generate_hil_diagram(
         "#059669",
     )
 
-    # Arrows Domain A internal
     arrow(2.35, 3.85, 2.35, 3.55, "", "#0284c7")
     arrow(2.35, 2.45, 2.35, 2.17, "", "#334155")
 
-    # USB UART bidirectional between A and B (horizontal arrows with clean white-backed labels)
     arrow(4.05, 3.30, 5.55, 3.85, "USB UART · 115200 8N1\nState JSON →", "#0f172a", 0.24, "bottom")
     arrow(5.55, 3.45, 4.05, 2.90, "← Cmd JSON\n(B_req, reason)", "#b45309", -0.22, "top")
 
-    # Read-only / isolation barrier between B and C
     ax.plot([8.42, 8.42], [0.85, 5.75], color="#be123c", lw=1.8, ls="-.")
     ax.text(
         8.42,
@@ -236,7 +230,6 @@ def generate_hil_diagram(
     arrow(10.58, 4.05, 10.58, 3.80, "", "#059669")
     arrow(10.58, 2.85, 10.58, 2.60, "", "#059669")
 
-    # Safety red footer bar (no mains)
     safety = mpatches.FancyBboxPatch(
         (0.3, 0.2),
         12.0,
@@ -452,7 +445,6 @@ def generate_hardware_guide_docx(
         st.paragraph_format.space_before = Pt(11 if lvl == "Heading 1" else 7)
         st.paragraph_format.space_after = Pt(3.5)
 
-    # ================= TITLE PAGE =================
     pt = doc.add_paragraph()
     pt.alignment = WD_ALIGN_PARAGRAPH.CENTER
     pt.paragraph_format.space_before = Pt(46)
@@ -528,7 +520,6 @@ def generate_hardware_guide_docx(
     )
     doc.add_page_break()
 
-    # ================= SECTION 1 =================
     doc.add_heading("1. Purpose, Scope & Current Status", level=1)
     doc.add_paragraph(
         "SolarSymphony separates core forecasting, simulation, optimization, and dashboard validation on a laptop "
@@ -574,7 +565,6 @@ def generate_hardware_guide_docx(
         col_widths_in=[1.5, 2.3, 1.1, 1.8],
     )
 
-    # ================= SECTION 2 =================
     doc.add_heading("2. Operating Modes & Architecture", level=1)
     doc.add_paragraph(
         "Three hardware-related modes are strictly distinguished from pure historical replay and synthetic scenarios "
@@ -630,7 +620,6 @@ def generate_hardware_guide_docx(
     rc.font.size = Pt(8.3)
     rc.font.color.rgb = RGBColor(0x47, 0x55, 0x69)
 
-    # ================= SECTION 3 =================
     doc.add_heading("3. Binding Mathematical Sign Convention & Parity", level=1)
     doc.add_paragraph(
         "Both Python (float64) and ESP32 C firmware (float32) implement the exact same binding convention so "
@@ -652,7 +641,6 @@ def generate_hardware_guide_docx(
         "(accommodating IEEE-754 float32 vs float64 rounding and %.3f JSON serialization)."
     )
 
-    # ================= SECTION 4 =================
     doc.add_heading("4. USB-Serial Wire Protocol & Failure Handling", level=1)
     doc.add_paragraph(
         "Transport: USB-UART virtual COM port, 115200 baud, 8N1, newline-delimited JSON (one object per line terminated "
@@ -738,7 +726,6 @@ def generate_hardware_guide_docx(
         bg_hex=WARN_BG,
     )
 
-    # ================= SECTION 5 =================
     doc.add_heading("5. Indicative Hardware Categories (Supervisor Sizing Required)", level=1)
     doc.add_paragraph(
         "No unverified prices or mandatory vendor SKUs are assumed. The table below lists functional hardware "
@@ -808,7 +795,6 @@ def generate_hardware_guide_docx(
         font_size_pt=8.0,
     )
 
-    # ================= SECTION 6 =================
     doc.add_heading("6. Step-by-Step Build, Flash & HIL Verification Plan", level=1)
     doc.add_paragraph(
         "Execute these phases strictly in order — do NOT jump straight to connecting sensors or loads:"
@@ -860,7 +846,6 @@ def generate_hardware_guide_docx(
         "SOLARSYMPHONY_ESP32_TIMEOUT_MS=500",
     )
 
-    # ================= SECTION 7 =================
     doc.add_heading("7. Pre-Energization Safety Checklist & Editable Sign-Off", level=1)
     _add_table(
         doc,

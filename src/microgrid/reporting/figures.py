@@ -243,9 +243,9 @@ def fig_forecast_target(target: str, out_dir: Path, out_name: str, title: str) -
     if not npz_p.exists():
         return None
     d = np.load(npz_p, allow_pickle=False)
-    n = min(1440, len(d["y_true"]))  # 1 full day slice
+    n = min(1440, len(d["y_true"]))
     t_h = np.arange(n) / 60.0
-    h_idx = 4  # h = 5 min
+    h_idx = 4
     yt = d["y_true"][:n, h_idx]
     yp = d["y_pred"][:n, h_idx]
     yl = d["y_lower"][:n, h_idx]
@@ -332,7 +332,6 @@ def fig_control_trace_panels(run_id: str, out_dir: Path) -> list[str]:
     saved: list[str] = []
     t_h = df["step"].to_numpy() / 60.0
 
-    # Battery energy & reserve band
     fig, ax = plt.subplots(figsize=(9.0, 3.3))
     ax.plot(t_h, df["battery_wh_after"], color="#059669", lw=1.4, label="Stored Energy E_t (Wh)")
     ax.plot(
@@ -367,7 +366,6 @@ def fig_control_trace_panels(run_id: str, out_dir: Path) -> list[str]:
     )
     saved.append(_save(fig, out_dir, "fig06_battery_energy_reserves.png"))
 
-    # Requested vs Applied battery power
     fig, ax = plt.subplots(figsize=(9.0, 3.2))
     ax.step(
         t_h,
@@ -416,7 +414,6 @@ def fig_controller_event_overlay(out_dir: Path) -> str | None:
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(9.0, 5.2), sharex=True)
     ref = found[0][1]
     t = ref["step"].to_numpy()
-    # Focus around the cloud event window [210..330]
     m = (t >= 200) & (t <= 330)
     ax1.plot(t[m], ref["pv_w"].to_numpy()[m], color=PALETTE["pv"], lw=1.4, label="Solar PV (W)")
     ax1.plot(
@@ -628,7 +625,6 @@ def generate_all_figures(output_dir: str | Path = "reports/figures") -> list[str
     ):
         if res:
             figs.append(res)
-    # Use Day 0 adaptive_reserve run for detailed battery & req-vs-applied plots
     for rid in ("cmp_day00_adaptive_reserve", "replay_sample_001"):
         if (Path("reports/runs") / rid / "steps.csv").exists():
             figs.extend(fig_control_trace_panels(rid, out))

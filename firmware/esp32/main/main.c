@@ -1,22 +1,3 @@
-/*
- * SolarSymphony — Optional ESP32 HIL Control Firmware Template (ESP-IDF C)
- *
- * STATUS: TEMPLATE ONLY — NOT COMPILED OR PHYSICALLY VALIDATED (NO ESP32 ATTACHED).
- *
- * Binding sign convention (matches src/microgrid/plant/simulator.py):
- *   N = load_w - pv_w
- *   B > 0 => battery discharging into the system
- *   B < 0 => battery charging from the system
- *   G = N - B  (> 0 grid import, < 0 grid export)
- *
- * Protocol: newline-delimited JSON over USB UART (115200 baud, 8N1).
- *   Input line:  {"v":1,"run_id":"hil_01","step":42,"pv_w":100,"load_w":300,"battery_wh":250,"previous_grid_w":150,"ramp_limit_w":100}
- *   Output line: {"v":1,"run_id":"hil_01","step":42,"battery_w":50.00,"reason":"ramp_limit","status":"ok"}
- *
- * SAFETY: Low-voltage, fused, isolated demonstrator ONLY. No utility mains connection.
- *         Does NOT actuate relays or physical loads automatically.
- */
-
 #include <math.h>
 #include <stdio.h>
 #include <string.h>

@@ -16,7 +16,7 @@ from microgrid.plant.simulator import compute_feasibility_envelope, compute_feas
 class ControllerDecision:
     requested_b_w: float
     reason: str
-    status: str  # "ok", "degraded", "fallback"
+    status: str
     discharge_reserve_wh: float = 0.0
     charge_headroom_wh: float = 0.0
     reserve_conflict: bool = False
@@ -40,10 +40,8 @@ def decide_reactive_ramp(
 ) -> ControllerDecision:
     """Ramp-limited reactive policy using current net demand and feasible battery envelope."""
     env = compute_feasibility_envelope(battery_wh, net_demand_w, previous_grid_w, cfg)
-    # Minimal battery effort to stay inside grid ramp band [G_prev - R, G_prev + R]
     target_b = _closest_in_interval(0.0, env.ramp_band_min_b_w, env.ramp_band_max_b_w)
     if env.intersection_empty:
-        # Closest feasible action to ramp band minimizes unavoidable exceedance
         if env.feasible_max_b_w < env.ramp_band_min_b_w:
             b = env.feasible_max_b_w
             reason = f"{reason_prefix}_saturated_discharge_unavoidable_ramp"
@@ -72,7 +70,6 @@ def decide_fixed_reserve(
     res_low = cfg.e_min_wh + discharge_reserve_wh
     res_high = cfg.e_max_wh - charge_headroom_wh
 
-    # Mandatory ramp action first
     if env.intersection_empty:
         b_mand = (
             env.feasible_max_b_w
@@ -89,11 +86,9 @@ def decide_fixed_reserve(
         )
 
     b_zero_ramp = _closest_in_interval(0.0, env.intersection_min_b_w, env.intersection_max_b_w)
-    # Gentle reserve restoration inside feasible & ramp band if outside fixed margin
     target_b = 0.0
     conflict = False
     if battery_wh < res_low:
-        # Prefer gentle charging toward reserve low if ramp band allows
         needed_charge_w = (res_low - battery_wh) / (cfg.eta_charge * dt_h)
         target_b = -min(cfg.max_charge_w * 0.5, needed_charge_w)
     elif battery_wh > res_high:
@@ -101,7 +96,6 @@ def decide_fixed_reserve(
         target_b = min(cfg.max_discharge_w * 0.5, needed_dis_w)
 
     b = _closest_in_interval(target_b, env.intersection_min_b_w, env.intersection_max_b_w)
-    # Check if selected action consumes reserve
     e_pred = (
         battery_wh - max(b, 0.0) * dt_h / cfg.eta_discharge + max(-b, 0.0) * dt_h * cfg.eta_charge
     )
@@ -145,7 +139,6 @@ def decide_forecast_aware(
     w_cyc = fa.weight_battery_throughput
     w_soc = fa.weight_soc_deviation
 
-    # Optional conservative margin shrinks effective target bounds proportional to mean uncertainty
     unc_margin_wh = 0.0
     if fa.use_uncertainty_margin and uncertainty_half_width_w:
         unc_margin_wh = min(
@@ -153,7 +146,6 @@ def decide_forecast_aware(
             float(np.mean(uncertainty_half_width_w)) * dt_h * 2.5,
         )
 
-    # Warm-start with greedy ramp-limiting trajectory
     x0 = np.zeros(h, dtype=float)
     e_sim = battery_wh
     g_prev = previous_grid_w
@@ -187,7 +179,6 @@ def decide_forecast_aware(
             bk = float(b_vec[k])
             gk = seq_net[k] - bk
             ramp_exc = max(0.0, abs(gk - gp) - ramp_allow)
-            # Smooth quadratic penalty on ramp exceedance + throughput + SOC deviation + soft bound buffer
             e = e - max(bk, 0.0) * dt_h / cfg.eta_discharge + max(-bk, 0.0) * dt_h * cfg.eta_charge
             bound_pen = 0.0
             if e < cfg.e_min_wh + unc_margin_wh:
@@ -213,7 +204,6 @@ def decide_forecast_aware(
     )
     b0_opt = float(res.x[0]) if res.success or np.all(np.isfinite(res.x)) else float(x0[0])
 
-    # Enforce strict step-0 physical feasibility
     max_ch, max_dis = compute_feasible_battery_bounds(battery_wh, cfg)
     b0 = _closest_in_interval(b0_opt, -max_ch, max_dis)
 
@@ -267,7 +257,6 @@ def estimate_adaptive_reserves(
     blk = blocks[:, :use_h]
 
     if mode == "iid":
-        # Ablation: destroy temporal ordering by independently sampling residuals per horizon
         gen = rng or np.random.default_rng(42)
         n_blk = len(blk)
         reordered = np.empty_like(blk)
@@ -277,7 +266,7 @@ def estimate_adaptive_reserves(
 
     dt_h = cfg.dt_h
     ramp_allow = cfg.ramp_allowance_w_per_step
-    trajs = base[None, :] + blk  # (n_blocks, use_h)
+    trajs = base[None, :] + blk
 
     n_b = trajs.shape[0]
     cum_e_delta = np.zeros(n_b, dtype=float)
@@ -287,7 +276,6 @@ def estimate_adaptive_reserves(
 
     for k in range(use_h):
         net_k = trajs[:, k]
-        # Minimum battery power needed to keep G_k inside [G_prev - R, G_prev + R]
         b_lo = net_k - (g_prev + ramp_allow)
         b_hi = net_k - (g_prev - ramp_allow)
         bk = np.clip(0.0, b_lo, b_hi)
@@ -381,9 +369,7 @@ def decide_adaptive_reserve(
             reserve_conflict=True,
         )
 
-    # Mandatory ramp-safe minimal effort action
     b_mand = _closest_in_interval(0.0, env.intersection_min_b_w, env.intersection_max_b_w)
-    # Optional extra smoothing toward predicted next-step net demand mean (reduces future ramps)
     f_lead = float(np.mean(net_forecast_w[: min(5, len(net_forecast_w))]))
     target_grid = (1.0 - ar.smoothing_strength) * previous_grid_w + ar.smoothing_strength * f_lead
     b_smooth = _closest_in_interval(

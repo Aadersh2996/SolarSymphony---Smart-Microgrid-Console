@@ -244,7 +244,6 @@ def generate_scenario(
     eff_seed = int(seed if seed is not None else spec["seed"])
     rng = np.random.default_rng(eff_seed)
 
-    # Start daytime scenarios at 06:30 UTC-like synthetic clock so solar generation is visible
     base_ts = start_time_utc or datetime(2026, 6, 1, 6, 30, 0, tzinfo=timezone.utc)
     if name == "clear_solar":
         base_ts = start_time_utc or datetime(2026, 6, 1, 0, 0, 0, tzinfo=timezone.utc)
@@ -254,7 +253,6 @@ def generate_scenario(
 
     minutes = start_min + np.arange(n, dtype=float) * (step_seconds / 60.0)
     pv = _solar_bell(minutes, float(spec.get("peak_pv_w", 380.0)))
-    # Add realistic slight atmospheric ripple during daylight
     ripple = np.zeros(n, dtype=float)
     for i in range(1, n):
         ripple[i] = 0.88 * ripple[i - 1] + rng.normal(0.0, 2.5)

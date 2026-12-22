@@ -61,7 +61,6 @@ def test_hand_check_three_step_trace_charge_and_discharge() -> None:
     t0 = datetime(2026, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
     s0 = PlantState(run_id="trace3", step=0, time_utc=t0, battery_wh=250.0, previous_grid_w=0.0)
 
-    # Step 0: surplus PV (pv=400, load=100 -> N=-300 W). Charge at -250 W -> G = -300 - (-250) = -50 W (export).
     s1, r0 = step_plant(s0, pv_w=400.0, load_w=100.0, requested_b_w=-250.0, cfg=cfg)
     gain_wh = 250.0 * (1.0 / 60.0) * 0.95
     assert math.isclose(r0.applied_b_w, -250.0, abs_tol=1e-9)
@@ -71,12 +70,10 @@ def test_hand_check_three_step_trace_charge_and_discharge() -> None:
         "Sign inversion! Charge must increase stored energy."
     )
 
-    # Step 1: exact balance (pv=200, load=200 -> N=0, B=0 -> G=0)
     s2, r1 = step_plant(s1, pv_w=200.0, load_w=200.0, requested_b_w=0.0, cfg=cfg)
     assert math.isclose(r1.grid_w, 0.0, abs_tol=1e-9)
     assert math.isclose(r1.battery_wh_after, s1.battery_wh, abs_tol=1e-9)
 
-    # Step 2: zero PV, high load (pv=0, load=500 -> N=500, B=+300 -> G=200 import)
     _, r2 = step_plant(s2, pv_w=0.0, load_w=500.0, requested_b_w=300.0, cfg=cfg)
     loss_wh = 300.0 * (1.0 / 60.0) / 0.95
     assert math.isclose(r2.grid_w, 200.0, abs_tol=1e-9)
@@ -90,7 +87,6 @@ def test_directional_efficiency_not_round_trip() -> None:
     s0 = PlantState(run_id="rt", step=0, time_utc=t0, battery_wh=250.0, previous_grid_w=0.0)
     s1, _ = step_plant(s0, pv_w=100.0, load_w=0.0, requested_b_w=-100.0, cfg=cfg)
     added_wh = s1.battery_wh - 250.0
-    # Discharge power that empties added_wh exactly in 1 min
     b_dis = added_wh * 0.95 / cfg.dt_h
     s2, r1 = step_plant(s1, pv_w=0.0, load_w=100.0, requested_b_w=b_dis, cfg=cfg)
     assert math.isclose(s2.battery_wh, 250.0, abs_tol=1e-9)
@@ -98,10 +94,9 @@ def test_directional_efficiency_not_round_trip() -> None:
 
 
 def test_empty_and_full_battery_clipping() -> None:
-    cfg = _default_cfg()  # E_min = 75 Wh, E_max = 425 Wh
+    cfg = _default_cfg()
     t0 = datetime(2026, 6, 1, 10, 0, 0, tzinfo=timezone.utc)
 
-    # At E_min, discharge must clip to 0 W
     s_empty = PlantState(run_id="emp", step=0, time_utc=t0, battery_wh=75.0, previous_grid_w=0.0)
     _, r_emp = step_plant(s_empty, pv_w=0.0, load_w=300.0, requested_b_w=300.0, cfg=cfg)
     assert r_emp.applied_b_w == 0.0
@@ -109,15 +104,13 @@ def test_empty_and_full_battery_clipping() -> None:
     assert r_emp.battery_wh_after == 75.0
     assert math.isclose(r_emp.grid_w, 300.0, abs_tol=1e-9)
 
-    # Near E_min (+1 Wh), discharge clips cleanly to energy headroom
     s_near = PlantState(run_id="near", step=0, time_utc=t0, battery_wh=76.0, previous_grid_w=0.0)
     _, r_near = step_plant(s_near, pv_w=0.0, load_w=300.0, requested_b_w=400.0, cfg=cfg)
-    expected_b = 1.0 * 0.95 / cfg.dt_h  # 57 W
+    expected_b = 1.0 * 0.95 / cfg.dt_h
     assert math.isclose(r_near.applied_b_w, expected_b, abs_tol=1e-9)
     assert math.isclose(r_near.battery_wh_after, 75.0, abs_tol=1e-9)
     assert r_near.clipped
 
-    # At E_max, charge must clip to 0 W
     s_full = PlantState(run_id="full", step=0, time_utc=t0, battery_wh=425.0, previous_grid_w=0.0)
     _, r_full = step_plant(s_full, pv_w=400.0, load_w=50.0, requested_b_w=-350.0, cfg=cfg)
     assert r_full.applied_b_w == 0.0
@@ -127,14 +120,12 @@ def test_empty_and_full_battery_clipping() -> None:
 
 
 def test_ramp_band_math_and_infeasible_intersection() -> None:
-    # G_prev = 100, R = 100 -> desired G in [0, 200]. N = 500 -> B in [300, 500]
     b_lo, b_hi = compute_ramp_battery_band(
         net_demand_w=500.0, previous_grid_w=100.0, ramp_allowance_w=100.0
     )
     assert math.isclose(b_lo, 300.0)
     assert math.isclose(b_hi, 500.0)
 
-    # Empty battery (no discharge possible) with huge net demand creates empty intersection
     cfg = _default_cfg()
     t0 = datetime(2026, 6, 1, 10, 0, 0, tzinfo=timezone.utc)
     s_empty = PlantState(run_id="ramp", step=0, time_utc=t0, battery_wh=75.0, previous_grid_w=0.0)
@@ -148,7 +139,6 @@ def test_grid_import_cap_and_curtailment() -> None:
     cfg = _default_cfg()
     t0 = datetime(2026, 6, 1, 10, 0, 0, tzinfo=timezone.utc)
     s0 = PlantState(run_id="cap", step=0, time_utc=t0, battery_wh=75.0, previous_grid_w=0.0)
-    # Outage (grid import cap = 0 W) with 100 W critical + 30 W flex = 130 W load, 0 PV
     _, r = step_plant(
         s0,
         pv_w=0.0,
@@ -163,7 +153,6 @@ def test_grid_import_cap_and_curtailment() -> None:
     assert math.isclose(r.critical_interrupted_w, 100.0, abs_tol=1e-9)
     assert "critical_load_interrupted" in r.flags
 
-    # Export cap = 50 W with surplus 300 W PV, 0 load, full battery
     s_full = PlantState(run_id="exp", step=0, time_utc=t0, battery_wh=425.0, previous_grid_w=0.0)
     _, r_exp = step_plant(
         s_full, pv_w=300.0, load_w=0.0, requested_b_w=0.0, cfg=cfg, grid_export_limit_w=50.0
@@ -238,7 +227,7 @@ def test_contracts_reject_unknown_nonfinite_and_bad_intervals() -> None:
             horizon_steps=2,
             target="pv_w",
             point_w=[100.0, 200.0],
-            lower_w=[120.0, 150.0],  # lower > point!
+            lower_w=[120.0, 150.0],
             upper_w=[150.0, 250.0],
             model_version="v1",
         )

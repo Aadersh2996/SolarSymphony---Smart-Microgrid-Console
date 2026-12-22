@@ -154,7 +154,6 @@ def get_models() -> dict[str, Any]:
     if not reg_path.exists():
         return {"available": False, "registry": None}
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
-    # Include training curves if available
     curves: dict[str, Any] = {}
     for target in ("pv_w", "load_w", "net_demand_w"):
         lp = Path(f"experiments/logs/gru_{target}_training.jsonl")
@@ -178,7 +177,6 @@ def get_model_preview(
         raise _error(404, "predictions_not_found", f"Locked-test preview missing for '{target}'.")
     d = np.load(npz_path, allow_pickle=False)
     n = min(limit, len(d["timestamps_iso"]))
-    # Return horizon 1, 5, and 15 minute views
     out: dict[str, Any] = {
         "target": target,
         "model_name": str(d["model_name"]),
@@ -265,7 +263,6 @@ def list_runs(limit: int = Query(default=200, ge=1, le=500)) -> dict[str, Any]:
 @app.post("/runs", status_code=201)
 def create_run(req: RunCreateRequest) -> dict[str, Any]:
     run_id = req.run_id or f"{req.mode}_{req.controller}_{uuid.uuid4().hex[:8]}"
-    # Prevent silent overwrite of existing run ID
     if _store.exists(run_id) or (REPORTS_RUNS_DIR / run_id).exists():
         raise _error(409, "run_exists", f"Run ID '{run_id}' already exists. Choose a new ID.")
 
