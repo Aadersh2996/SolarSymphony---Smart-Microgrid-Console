@@ -7,6 +7,7 @@ import { RotateCcw, Eye, EyeOff, Layers } from 'lucide-react';
 import type { EnvironmentSettings, StepRow } from '../services/types';
 import { MicrogridSchematic2D } from './MicrogridSchematic2D';
 import { SkyAndWeather } from './SkyAndWeather';
+import { NatureEnvironment } from './NatureEnvironment';
 import {
   createBatteryLouverTexture,
   createBuildingWallTexture,
@@ -357,9 +358,9 @@ function MicrogridRig({
   const degraded = step?.degraded_mode ?? false;
 
   const panelTex = useMemo(() => createSolarPanelTexture(), []);
-  const wallTex = useMemo(() => createBuildingWallTexture(dark), [dark]);
-  const groundTex = useMemo(() => createGroundDeckTexture(dark), [dark]);
-  const battTex = useMemo(() => createBatteryLouverTexture(dark), [dark]);
+  const wallTex = useMemo(() => createBuildingWallTexture(false), []);
+  const groundTex = useMemo(() => createGroundDeckTexture(false), []);
+  const battTex = useMemo(() => createBatteryLouverTexture(false), []);
 
   const hvacFanRef = useRef<THREE.Mesh | null>(null);
   const battFanRef = useRef<THREE.Mesh | null>(null);
@@ -381,16 +382,16 @@ function MicrogridRig({
 
   return (
     <group position={[0, -0.32, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.25, 0]} receiveShadow>
-        <circleGeometry args={[52, 48]} />
-        <meshStandardMaterial color={dark ? '#0f1723' : '#c6d1de'} roughness={0.96} metalness={0.02} />
-      </mesh>
-
-      <RoundedBox args={[12.8, 0.32, 8.2]} radius={0.08} position={[0, -0.16, 0]} receiveShadow castShadow>
-        <meshStandardMaterial map={groundTex} roughness={0.86} metalness={0.06} />
+      <RoundedBox args={[12.8, 0.28, 7.6]} radius={0.08} position={[0, -0.16, -0.2]} receiveShadow castShadow>
+        <meshStandardMaterial
+          map={groundTex}
+          color={dark ? '#cbd5e1' : '#e2e8f0'}
+          roughness={0.86}
+          metalness={0.04}
+        />
       </RoundedBox>
-      <RoundedBox args={[13.0, 0.08, 8.4]} radius={0.02} position={[0, -0.28, 0]} receiveShadow>
-        <meshStandardMaterial color={dark ? '#334155' : '#94a3b8'} roughness={0.8} />
+      <RoundedBox args={[13.0, 0.08, 7.8]} radius={0.02} position={[0, -0.26, -0.2]} receiveShadow>
+        <meshStandardMaterial color="#94a3b8" roughness={0.82} />
       </RoundedBox>
 
       <group position={[-0.25, 0, -1.45]} onClick={() => onSelectNode('load')}>
@@ -874,7 +875,14 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
     : (props.step?.pv_w ?? 0) * 2.2;
 
   return (
-    <div className="relative w-full h-full min-h-[360px] rounded-xl border border-slate-300/60 dark:border-slate-700/60 overflow-hidden shadow-lg bg-slate-900">
+    <div
+      className="relative w-full h-full min-h-[360px] rounded-xl border border-slate-300/60 dark:border-cyan-500/25 overflow-hidden bg-slate-900"
+      style={{
+        boxShadow: props.dark
+          ? '0 0 0 1px rgba(148,163,184,0.12), 0 18px 46px rgba(0,0,0,0.48), inset 0 0 36px rgba(6,10,18,0.32)'
+          : '0 14px 36px rgba(15,23,42,0.14)',
+      }}
+    >
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap max-w-[78%]">
         <span className="px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-950/70 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-[10px] font-mono uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
           <span className={`w-1.5 h-1.5 rounded-full ${usePreview ? 'bg-amber-500' : 'bg-emerald-500'}`} />
@@ -972,12 +980,20 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             reducedMotion={!!props.reducedMotion}
             darkUi={!!props.dark}
           />
+          <NatureEnvironment
+            elevationDeg={elevDeg}
+            cloudCoveragePct={cloudCov}
+            cloudDensity={cloudDens}
+            windSpeedMs={windSpd}
+            windDirectionDeg={windDir}
+            reducedMotion={!!props.reducedMotion}
+          />
           <MicrogridRig
             step={props.step}
             selectedNode={props.selectedNode}
             onSelectNode={props.onSelectNode}
             reducedMotion={!!props.reducedMotion}
-            dark={!!props.dark}
+            dark={elevDeg < 4}
             showLabels={showLabels}
           />
           <ContactShadows position={[0, -0.33, 0]} opacity={0.34} scale={16} blur={2.4} far={5} />

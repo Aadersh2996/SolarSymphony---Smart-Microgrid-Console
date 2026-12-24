@@ -58,9 +58,9 @@ function computeSkyColors(elevDeg: number, cloudFrac: number, cloudDens: number,
   const goldenT = Math.max(0, 1 - Math.abs(elevDeg - 8) / 16);
   const nightT = Math.max(0, Math.min(1, (-elevDeg + 2) / 12));
 
-  const zenith = new THREE.Color('#0f1e3a').lerp(new THREE.Color('#1d4ed8'), dayT * 0.92);
-  const horizon = new THREE.Color('#1e3254').lerp(new THREE.Color('#bae6fd'), dayT);
-  const ground = new THREE.Color(darkUi ? '#0f172a' : '#cbd5e1');
+  const zenith = new THREE.Color('#0f1e3a').lerp(new THREE.Color('#2563eb'), dayT * 0.88);
+  const horizon = new THREE.Color('#1e3254').lerp(new THREE.Color('#d4eefc'), dayT);
+  const ground = new THREE.Color('#1a2e2c').lerp(new THREE.Color('#8bb878'), dayT * 0.72);
 
   if (goldenT > 0.02) {
     zenith.lerp(new THREE.Color('#312e81'), goldenT * 0.55);
@@ -357,7 +357,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
   return (
     <group>
-      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), 26, 58]} />
+      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), 20, 52]} />
       <mesh material={skyMat} scale={[48, 48, 48]}>
         <sphereGeometry args={[1, 32, 20]} />
       </mesh>
@@ -370,15 +370,15 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
       <group ref={sunGroupRef} visible={elevationDeg > -3}>
         <mesh>
-          <sphereGeometry args={[1.45, 24, 24]} />
+          <sphereGeometry args={[0.88, 24, 24]} />
           <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : sky.sunColor} toneMapped={false} />
         </mesh>
-        <sprite scale={[10.5, 10.5, 1]}>
+        <sprite scale={[6.6, 6.6, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color={sky.sunColor}
             transparent
-            opacity={Math.max(0.18, 0.98 - sky.overcast * 0.65)}
+            opacity={Math.max(0.18, 0.82 - sky.overcast * 0.58)}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -474,12 +474,12 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
         </group>
       ))}
 
-      <ambientLight ref={ambientRef} intensity={targetAmbInt} color={lampOn ? '#c7d2fe' : '#ffffff'} />
+      <ambientLight ref={ambientRef} intensity={targetAmbInt} color={lampOn ? '#c7d2fe' : '#f8fafc'} />
       <hemisphereLight
         ref={hemiRef}
         args={[
           lampOn ? '#60a5fa' : sky.horizon.getStyle(),
-          darkUi ? '#1e293b' : '#94a3b8',
+          lampOn ? '#1e293b' : '#658c52',
           targetHemiInt,
         ]}
       />

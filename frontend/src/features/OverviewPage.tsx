@@ -365,6 +365,10 @@ export const OverviewPage: React.FC<Props> = ({
               <span className="text-slate-400 block text-[9px] uppercase">Sun Elev / Az</span>
               <span>
                 {(() => {
+                  if (env.visualPreview) {
+                    const ang = estimateSolarAngles(env.latitudeDeg, env.longitudeDeg, env.timeOfDay);
+                    return `${ang.elev.toFixed(0)}° / ${ang.az.toFixed(0)}°`;
+                  }
                   if (step.solar_elevation_deg != null) {
                     return `${step.solar_elevation_deg.toFixed(0)}° / ${step.solar_azimuth_deg?.toFixed(0)}°`;
                   }
@@ -372,7 +376,7 @@ export const OverviewPage: React.FC<Props> = ({
                   const ang = estimateSolarAngles(
                     isReplay ? 39.1434 : env.latitudeDeg,
                     isReplay ? -77.2014 : env.longitudeDeg,
-                    env.visualPreview ? env.timeOfDay : step.time_utc
+                    step.time_utc
                   );
                   return `${ang.elev.toFixed(0)}° / ${ang.az.toFixed(0)}°`;
                 })()}
