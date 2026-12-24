@@ -173,23 +173,21 @@ html.lenis body {
     linear-gradient(to right, var(--ss-grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--ss-grid-line) 1px, transparent 1px);
   background-size: 100% 100%, 48px 48px, 48px 48px;
-  backdrop-filter: blur(2.2px) saturate(112%);
-  -webkit-backdrop-filter: blur(2.2px) saturate(112%);
 }
 
 .sidebar-glass {
   background-color: var(--ss-sidebar);
   border-right: 1px solid var(--ss-border);
-  backdrop-filter: blur(18px) saturate(145%);
-  -webkit-backdrop-filter: blur(18px) saturate(145%);
-  box-shadow: 4px 0 32px -10px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(11px) saturate(130%);
+  -webkit-backdrop-filter: blur(11px) saturate(130%);
+  box-shadow: 4px 0 28px -10px rgba(0, 0, 0, 0.2);
 }
 
 .header-glass {
   background-color: var(--ss-header);
   border-bottom: 1px solid var(--ss-border);
-  backdrop-filter: blur(20px) saturate(145%);
-  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 
 .panel {
@@ -198,16 +196,16 @@ html.lenis body {
   background-color: var(--ss-surface);
   border: 1px solid var(--ss-border);
   border-radius: 0.75rem;
-  backdrop-filter: blur(18px) saturate(135%);
-  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
   box-shadow:
     inset 0 1px 0 var(--ss-highlight),
     var(--ss-shadow);
   transition:
-    border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.3s ease;
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease;
 }
 
 .panel::before {

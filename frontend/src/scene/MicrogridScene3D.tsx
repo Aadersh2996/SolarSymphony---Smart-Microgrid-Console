@@ -1222,7 +1222,15 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             showLabels={showLabels}
             isWet={cloudCov >= 78 && cloudDens >= 0.78}
           />
-          <ContactShadows position={[0, -0.33, 0]} opacity={0.34} scale={16} blur={2.4} far={5} />
+          <ContactShadows
+            position={[0, -0.33, 0]}
+            opacity={0.32}
+            scale={16}
+            blur={2.2}
+            far={5}
+            frames={1}
+            resolution={256}
+          />
           <CameraController
             preset={localPreset}
             resetSignal={resetSignal}

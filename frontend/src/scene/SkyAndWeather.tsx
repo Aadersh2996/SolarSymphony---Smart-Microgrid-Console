@@ -228,10 +228,13 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     };
 
     loadOne('/assets/hdr/sky_day.hdr', envDayRef, !isNightHdr);
-    loadOne('/assets/hdr/sky_night.hdr', envNightRef, isNightHdr);
+    const nightTimer = window.setTimeout(() => {
+      if (!cancelled) loadOne('/assets/hdr/sky_night.hdr', envNightRef, isNightHdr);
+    }, isNightHdr ? 0 : 1800);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(nightTimer);
       pmrem.dispose();
       envDayRef.current?.dispose();
       envNightRef.current?.dispose();
@@ -366,10 +369,10 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
   const heroAzOffset = useMemo(() => {
     const normAz = ((azimuthDeg % 360) + 360) % 360;
     const arcProgress = Math.max(0, Math.min(1, (normAz - 65) / 230));
-    return -0.78 + arcProgress * 0.96;
+    return -0.78 + arcProgress * 0.94;
   }, [azimuthDeg]);
 
-  const visualElevDeg = elevationDeg <= -2 ? -10 : Math.max(15.0, Math.min(26.0, elevationDeg * 0.16 + 13.8));
+  const visualElevDeg = elevationDeg <= -2 ? -10 : Math.max(20.5, Math.min(29.0, elevationDeg * 0.14 + 19.6));
   const elevRad = (visualElevDeg * Math.PI) / 180;
 
   const targetSunDir = useMemo(() => {

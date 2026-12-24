@@ -81,9 +81,9 @@ export function terrainHeight(x: number, z: number): number {
   const crossMask = smoothstep(1.55, 3.4, Math.abs(z - 15.8));
   const flatMask = padMask * roadMask * crossMask;
 
-  const ridge = Math.max(0, (-z - 8.5) * 0.21);
-  const amph = Math.max(0, (Math.hypot(x, z) - 18) * 0.075);
-  const undul = (seededNoise(x, z) * 0.85 + 0.35) + ridge * (0.8 + 0.25 * Math.sin(x * 0.11));
+  const ridge = Math.max(0, (-z - 10.5) * 0.13);
+  const amph = Math.max(0, (Math.hypot(x, z) - 20) * 0.05);
+  const undul = (seededNoise(x, z) * 0.55 + 0.25) + ridge * (0.72 + 0.2 * Math.sin(x * 0.11));
   return baseY + Math.max(0, undul + amph) * flatMask;
 }
 

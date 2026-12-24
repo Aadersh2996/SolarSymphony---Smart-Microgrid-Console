@@ -192,19 +192,23 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
 
   useEffect(() => {
     if (reducedMotion) return;
-    const xDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'x', { duration: 0.9, ease: 'power3.out' }) : null;
-    const yDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'y', { duration: 0.9, ease: 'power3.out' }) : null;
-    const xLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'x', { duration: 0.9, ease: 'power3.out' }) : null;
-    const yLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'y', { duration: 0.9, ease: 'power3.out' }) : null;
+    const xDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'x', { duration: 0.75, ease: 'power3.out', force3D: true }) : null;
+    const yDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'y', { duration: 0.75, ease: 'power3.out', force3D: true }) : null;
+    const xLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'x', { duration: 0.75, ease: 'power3.out', force3D: true }) : null;
+    const yLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'y', { duration: 0.75, ease: 'power3.out', force3D: true }) : null;
 
-    const onMove = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * -16;
-      const ny = (e.clientY / window.innerHeight - 0.5) * -10;
+    let rafId = 0;
+    let lastEvt: MouseEvent | null = null;
+    const flush = () => {
+      rafId = 0;
+      const e = lastEvt;
+      if (!e) return;
+      const nx = (e.clientX / window.innerWidth - 0.5) * -14;
+      const ny = (e.clientY / window.innerHeight - 0.5) * -9;
       xDark?.(nx);
       yDark?.(ny);
       xLight?.(nx);
       yLight?.(ny);
-
       const el = (e.target as HTMLElement | null)?.closest('.panel') as HTMLElement | null;
       if (el) {
         const rect = el.getBoundingClientRect();
@@ -212,8 +216,15 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
       }
     };
+    const onMove = (e: MouseEvent) => {
+      lastEvt = e;
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
+    };
     window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, [reducedMotion]);
 
   const toggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {

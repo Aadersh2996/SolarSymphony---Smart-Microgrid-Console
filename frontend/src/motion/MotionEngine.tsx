@@ -61,15 +61,15 @@ export const MOTION_TOKENS = {
       enableCursorTrail: true,
       enableEnergyWave: true,
       enableParticles: true,
-      dpr: [1.75, 2.0] as [number, number],
-      particleCount: 140,
-      rainCount: 520,
-      grassCount: 2800,
-      shadowMapSize: 4096,
-      bloomIntensityDark: 0.42,
-      bloomIntensityLight: 0.2,
-      envScale: 1.15,
-      exposure: 1.08,
+      dpr: [1.5, 1.75] as [number, number],
+      particleCount: 120,
+      rainCount: 440,
+      grassCount: 2200,
+      shadowMapSize: 2048,
+      bloomIntensityDark: 0.4,
+      bloomIntensityLight: 0.18,
+      envScale: 1.12,
+      exposure: 1.07,
     },
     high: {
       enableBloom: true,
@@ -79,15 +79,15 @@ export const MOTION_TOKENS = {
       enableCursorTrail: true,
       enableEnergyWave: true,
       enableParticles: true,
-      dpr: [1.35, 1.5] as [number, number],
-      particleCount: 105,
-      rainCount: 380,
-      grassCount: 1800,
-      shadowMapSize: 2048,
-      bloomIntensityDark: 0.32,
-      bloomIntensityLight: 0.16,
-      envScale: 1.02,
-      exposure: 1.05,
+      dpr: [1.25, 1.35] as [number, number],
+      particleCount: 90,
+      rainCount: 320,
+      grassCount: 1400,
+      shadowMapSize: 1536,
+      bloomIntensityDark: 0.3,
+      bloomIntensityLight: 0.14,
+      envScale: 1.0,
+      exposure: 1.04,
     },
     balanced: {
       enableBloom: false,
@@ -98,9 +98,9 @@ export const MOTION_TOKENS = {
       enableEnergyWave: true,
       enableParticles: true,
       dpr: [1.0, 1.0] as [number, number],
-      particleCount: 55,
-      rainCount: 220,
-      grassCount: 950,
+      particleCount: 50,
+      rainCount: 200,
+      grassCount: 850,
       shadowMapSize: 1024,
       bloomIntensityDark: 0,
       bloomIntensityLight: 0,
@@ -117,8 +117,8 @@ export const MOTION_TOKENS = {
       enableParticles: false,
       dpr: [0.65, 0.75] as [number, number],
       particleCount: 0,
-      rainCount: 110,
-      grassCount: 180,
+      rainCount: 100,
+      grassCount: 160,
       shadowMapSize: 512,
       bloomIntensityDark: 0,
       bloomIntensityLight: 0,
@@ -151,8 +151,7 @@ export function detectQualityTier(): QualityTier {
     }
   } catch {
   }
-  if (discreteHint) return 'ultra';
-  if (cores >= 8 && mem >= 8) return 'high';
+  if (discreteHint || (cores >= 8 && mem >= 8)) return 'high';
   if (cores <= 2 || mem <= 2) return 'performance';
   return 'balanced';
 }
@@ -254,10 +253,10 @@ export const MotionProvider: React.FC<{
       return;
     }
     const lenis = new Lenis({
-      duration: 0.95,
+      duration: 0.72,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 1.05,
       prevent: (node) =>
         !!node.closest?.('[data-lenis-prevent], .drawer-scroll, select, textarea, input[type="range"]'),
     });
