@@ -803,22 +803,6 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
     }
   }, []);
 
-  if (!webglOk || force2D) {
-    return (
-      <div className="relative h-full w-full">
-        <MicrogridSchematic2D {...props} />
-        {webglOk && (
-          <button
-            onClick={() => setForce2D(false)}
-            className="absolute top-3 right-3 px-2.5 py-1 text-[11px] font-mono rounded-md border border-slate-400/50 bg-white/90 text-slate-800 dark:border-slate-500/40 dark:bg-slate-900/90 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            3D View
-          </button>
-        )}
-      </div>
-    );
-  }
-
   const usePreview = props.env?.visualPreview === true;
   const fallbackSun = useMemo(() => {
     const isReplay = props.step?.mode === 'replay';
@@ -837,6 +821,22 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
       : props.step?.time_utc ?? '2026-06-01T06:30:00Z';
     return estimateSolarAngles(lat, lon, stamp);
   }, [props.env?.latitudeDeg, props.env?.longitudeDeg, props.env?.timeOfDay, props.step?.mode, props.step?.time_utc, usePreview]);
+
+  if (!webglOk || force2D) {
+    return (
+      <div className="relative h-full w-full">
+        <MicrogridSchematic2D {...props} />
+        {webglOk && (
+          <button
+            onClick={() => setForce2D(false)}
+            className="absolute top-3 right-3 px-2.5 py-1 text-[11px] font-mono rounded-md border border-slate-400/50 bg-white/90 text-slate-800 dark:border-slate-500/40 dark:bg-slate-900/90 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            3D View
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const elevDeg = usePreview
     ? fallbackSun.elev
