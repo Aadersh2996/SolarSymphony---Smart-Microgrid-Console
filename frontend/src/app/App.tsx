@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Box,
@@ -89,27 +90,140 @@ export const App: React.FC = () => {
   const reconnectAttemptsRef = useRef<number>(0);
   const mainRef = useRef<HTMLElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const sweepRef = useRef<HTMLDivElement | null>(null);
+  const bgDarkRef = useRef<HTMLDivElement | null>(null);
+  const bgLightRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
   }, [dark]);
 
   useEffect(() => {
-    if (reducedMotion || !mainRef.current) return;
-    gsap.fromTo(
-      mainRef.current,
-      { y: 12, opacity: 0.72 },
-      { y: 0, opacity: 1, duration: 0.36, ease: 'power2.out', clearProps: 'transform,opacity' }
+    if (reducedMotion) return;
+    const xDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'x', { duration: 0.9, ease: 'power3.out' }) : null;
+    const yDark = bgDarkRef.current ? gsap.quickTo(bgDarkRef.current, 'y', { duration: 0.9, ease: 'power3.out' }) : null;
+    const xLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'x', { duration: 0.9, ease: 'power3.out' }) : null;
+    const yLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'y', { duration: 0.9, ease: 'power3.out' }) : null;
+
+    const onMove = (e: MouseEvent) => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * -18;
+      const ny = (e.clientY / window.innerHeight - 0.5) * -12;
+      xDark?.(nx);
+      yDark?.(ny);
+      xLight?.(nx);
+      yLight?.(ny);
+
+      const el = (e.target as HTMLElement | null)?.closest('.panel') as HTMLElement | null;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+        el.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+      }
+    };
+    window.addEventListener('mousemove', onMove, { passive: true });
+    return () => window.removeEventListener('mousemove', onMove);
+  }, [reducedMotion]);
+
+  const toggleTheme = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const nextDark = !dark;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    if (reducedMotion || !doc.startViewTransition) {
+      setDark(nextDark);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
     );
+    const vt = doc.startViewTransition(() => {
+      document.documentElement.classList.toggle('dark', nextDark);
+      setDark(nextDark);
+    });
+    vt.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ],
+        },
+        {
+          duration: 620,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)',
+        }
+      );
+    }).catch(() => {});
+  };
+
+  useEffect(() => {
+    if (reducedMotion || !mainRef.current) return;
+    if (sweepRef.current) {
+      gsap.fromTo(
+        sweepRef.current,
+        { scaleX: 0, opacity: 1 },
+        {
+          scaleX: 1,
+          duration: 0.48,
+          ease: 'power3.out',
+          onComplete: () => {
+            if (sweepRef.current) {
+              gsap.to(sweepRef.current, { opacity: 0, duration: 0.32, ease: 'power1.out' });
+            }
+          },
+        }
+      );
+    }
+    const ctx = gsap.context(() => {
+      const panels = mainRef.current?.querySelectorAll('.panel') || [];
+      if (panels.length > 0) {
+        gsap.fromTo(
+          panels,
+          { y: 18, opacity: 0, scale: 0.986 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.52,
+            stagger: { amount: 0.24, from: 'start' },
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      } else if (mainRef.current) {
+        gsap.fromTo(
+          mainRef.current,
+          { y: 14, opacity: 0.6 },
+          { y: 0, opacity: 1, duration: 0.38, ease: 'power2.out', clearProps: 'transform,opacity' }
+        );
+      }
+    }, mainRef);
+    return () => ctx.revert();
   }, [page, reducedMotion]);
 
   useEffect(() => {
     if (envDrawerOpen && drawerRef.current && !reducedMotion) {
-      gsap.fromTo(
-        drawerRef.current,
-        { x: 40, opacity: 0 },
-        { x: 0, opacity: 1, duration: 0.28, ease: 'power3.out' }
-      );
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          drawerRef.current,
+          { x: 56, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.36, ease: 'power3.out' }
+        );
+        const fields = drawerRef.current?.querySelectorAll('label') || [];
+        if (fields.length) {
+          gsap.fromTo(
+            fields,
+            { y: 10, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.32, stagger: 0.018, delay: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' }
+          );
+        }
+      }, drawerRef);
+      return () => ctx.revert();
     }
   }, [envDrawerOpen, reducedMotion]);
 
@@ -409,13 +523,16 @@ export const App: React.FC = () => {
   return (
     <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
       <SolarCursor dark={dark} reducedMotion={reducedMotion} />
+      <div ref={sweepRef} className="horizon-sweep opacity-0" aria-hidden="true" />
 
       <div
+        ref={bgDarkRef}
         className="app-bg-layer"
         style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 1 : 0 }}
         aria-hidden="true"
       />
       <div
+        ref={bgLightRef}
         className="app-bg-layer"
         style={{ backgroundImage: "url('/bg-light.jpg')", opacity: dark ? 0 : 1 }}
         aria-hidden="true"
@@ -455,15 +572,22 @@ export const App: React.FC = () => {
                 setPage(id);
                 setMobileOpen(false);
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
+              className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
                 page === id
-                  ? 'bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-500/45 shadow-sm backdrop-blur-sm'
+                  ? 'text-amber-950 dark:text-amber-200 font-semibold'
                   : 'text-slate-900 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-slate-800/45 border border-transparent'
               }`}
               aria-current={page === id ? 'page' : undefined}
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
+              {page === id && (
+                <motion.span
+                  layoutId="active-nav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-lg bg-amber-500/25 border border-amber-500/45 shadow-sm backdrop-blur-sm -z-0"
+                />
+              )}
+              <Icon className="relative z-10 w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="relative z-10">{label}</span>
             </button>
           ))}
         </nav>
@@ -554,8 +678,8 @@ export const App: React.FC = () => {
               <span className="hidden lg:inline">{reducedMotion ? 'Motion Off' : 'Motion On'}</span>
             </button>
             <button
-              onClick={() => setDark((d) => !d)}
-              className="p-1.5 rounded-md border border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition"
+              onClick={toggleTheme}
+              className="p-1.5 rounded-md border border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition active:scale-90"
               title="Toggle dark/light theme"
               aria-label="Toggle dark/light theme"
             >

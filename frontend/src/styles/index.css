@@ -13,6 +13,7 @@
   --text-primary: #0f172a;
   --text-secondary: #1e293b;
   --text-muted: #334155;
+  --spot-color: rgba(245, 158, 11, 0.16);
   --bg-scrim: linear-gradient(
     180deg,
     rgba(241, 246, 253, 0.30) 0%,
@@ -24,20 +25,31 @@
 .dark {
   color-scheme: dark;
   --bg-base: #060a12;
-  --bg-surface: rgba(10, 17, 29, 0.70);
-  --bg-elevated: rgba(16, 26, 43, 0.74);
+  --bg-surface: rgba(10, 17, 29, 0.72);
+  --bg-elevated: rgba(16, 26, 43, 0.76);
   --bg-sidebar: rgba(8, 14, 24, 0.44);
   --bg-header: rgba(8, 14, 24, 0.52);
   --border-subtle: rgba(148, 163, 184, 0.22);
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
+  --spot-color: rgba(34, 211, 238, 0.18);
   --bg-scrim: linear-gradient(
     180deg,
     rgba(5, 9, 17, 0.34) 0%,
     rgba(5, 9, 17, 0.20) 50%,
     rgba(5, 9, 17, 0.36) 100%
   );
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  z-index: 9998;
 }
 
 body.has-solar-cursor,
@@ -76,13 +88,14 @@ body,
 
 .app-bg-layer {
   position: fixed;
-  inset: 0;
+  inset: -16px;
   z-index: 0;
   pointer-events: none;
   background-size: cover;
   background-position: center center;
   background-repeat: no-repeat;
-  transition: opacity 0.45s ease;
+  will-change: transform, opacity;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .app-bg-scrim {
@@ -111,27 +124,69 @@ body,
 }
 
 .panel {
+  position: relative;
+  overflow: hidden;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 0.75rem;
   backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
     0 6px 24px rgba(0, 0, 0, 0.14);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+  transition:
+    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    var(--spot-color),
+    transparent 65%
+  );
+  z-index: 0;
+}
+
+.panel:hover::before {
+  opacity: 1;
+}
+
+.panel > * {
+  position: relative;
+  z-index: 1;
 }
 
 .dark .panel {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 10px 30px rgba(0, 0, 0, 0.38);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 12px 32px rgba(0, 0, 0, 0.40);
 }
 
 .panel-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: 0.625rem;
+}
+
+.horizon-sweep {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 100;
+  pointer-events: none;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #f59e0b 0%, #22d3ee 50%, #10b981 100%);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.75);
 }
 
 html:not(.dark) .text-slate-400 {

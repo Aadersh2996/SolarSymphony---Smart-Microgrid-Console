@@ -1,5 +1,6 @@
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { AnimatedNumber } from './AnimatedNumber';
 
 export type SourceKind =
   | 'configured'
@@ -29,7 +30,7 @@ const TONES: Record<string, string> = {
 };
 
 export const KPICard: React.FC<KPICardProps> = ({ label, value, unit, sub, icon: Icon, tone = 'slate' }) => (
-  <div className="panel p-3.5 flex flex-col justify-between transition hover:border-cyan-500/35">
+  <div className="panel p-3.5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-cyan-500/40">
     <div className="flex items-center justify-between gap-2 mb-1.5">
       <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">{label}</span>
       <span className={`p-1.5 rounded-md border ${TONES[tone]}`}>
@@ -37,7 +38,9 @@ export const KPICard: React.FC<KPICardProps> = ({ label, value, unit, sub, icon:
       </span>
     </div>
     <div className="flex items-baseline gap-1">
-      <span className="text-xl font-mono font-semibold tabular-nums tracking-tight">{value}</span>
+      <span className="text-xl font-mono font-semibold tabular-nums tracking-tight">
+        <AnimatedNumber value={value} />
+      </span>
       {unit && <span className="text-[11px] font-mono text-slate-400">{unit}</span>}
     </div>
     {sub && <div className="text-[10px] font-mono text-slate-400 mt-1 truncate">{sub}</div>}

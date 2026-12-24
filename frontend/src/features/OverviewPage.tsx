@@ -25,7 +25,7 @@ import {
 import { KPICard, EmptyState, ChartFrame } from '../components/UI';
 import { EnvironmentPanel } from '../components/EnvironmentPanel';
 import { ParametersPanel } from '../components/ParametersPanel';
-import { MicrogridScene3D, type CameraPreset } from '../scene/MicrogridScene3D';
+import { MicrogridScene3D, estimateSolarAngles, type CameraPreset } from '../scene/MicrogridScene3D';
 import type { EnvironmentSettings, LocationPreset, NavPage, RunSummary, StepRow } from '../services/types';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -283,7 +283,7 @@ export const OverviewPage: React.FC<Props> = ({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="panel px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
               {BEATS.map((b) => (
                 <button
@@ -295,8 +295,8 @@ export const OverviewPage: React.FC<Props> = ({
                   }}
                   className={`px-2.5 py-1 rounded-md text-[10px] font-mono border transition ${
                     currentBeat.id === b.id && followScroll
-                      ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-400 font-semibold'
-                      : 'border-slate-400/30 hover:bg-slate-500/10 text-slate-400'
+                      ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-700 dark:text-cyan-300 font-semibold'
+                      : 'border-slate-500/25 hover:bg-slate-500/10 text-slate-700 dark:text-slate-300'
                   }`}
                 >
                   {b.label}
@@ -307,8 +307,8 @@ export const OverviewPage: React.FC<Props> = ({
               onClick={() => setFollowScroll((v) => !v)}
               className={`px-2.5 py-1 rounded-md text-[10px] font-mono border flex items-center gap-1 transition ${
                 followScroll
-                  ? 'bg-amber-500/15 border-amber-500/40 text-amber-400'
-                  : 'border-slate-400/30 text-slate-400 hover:bg-slate-500/10'
+                  ? 'bg-amber-500/20 border-amber-500/45 text-amber-800 dark:text-amber-300 font-semibold'
+                  : 'border-slate-500/25 text-slate-700 dark:text-slate-300 hover:bg-slate-500/10'
               }`}
             >
               <Compass className="w-3 h-3" /> {followScroll ? 'Scroll Camera ON' : 'Follow Scroll'}
@@ -363,7 +363,20 @@ export const OverviewPage: React.FC<Props> = ({
             </div>
             <div>
               <span className="text-slate-400 block text-[9px] uppercase">Sun Elev / Az</span>
-              <span>{step.solar_elevation_deg != null ? `${step.solar_elevation_deg.toFixed(0)}° / ${step.solar_azimuth_deg?.toFixed(0)}°` : 'Preview'}</span>
+              <span>
+                {(() => {
+                  if (step.solar_elevation_deg != null) {
+                    return `${step.solar_elevation_deg.toFixed(0)}° / ${step.solar_azimuth_deg?.toFixed(0)}°`;
+                  }
+                  const isReplay = activeRun.mode === 'replay';
+                  const ang = estimateSolarAngles(
+                    isReplay ? 39.1434 : env.latitudeDeg,
+                    isReplay ? -77.2014 : env.longitudeDeg,
+                    env.visualPreview ? env.timeOfDay : step.time_utc
+                  );
+                  return `${ang.elev.toFixed(0)}° / ${ang.az.toFixed(0)}°`;
+                })()}
+              </span>
             </div>
             <button
               onClick={() => onNavigate('control')}

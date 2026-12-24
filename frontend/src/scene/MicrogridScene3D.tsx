@@ -57,12 +57,41 @@ const SCROLL_KEYFRAMES: { t: number; pos: [number, number, number]; target: [num
   { t: 1.0, pos: [7.3, 2.85, 8.8], target: [-0.4, 2.45, -1.4] },
 ];
 
-export function estimateSolarAngles(latDeg: number, lonDeg: number, hhmm: string): { elev: number; az: number } {
-  const [hh, mm] = hhmm.split(':').map((n) => Number(n) || 0);
-  const utcHours = hh + mm / 60;
-  const gamma = (2 * Math.PI / 365) * 151;
-  const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma);
-  const solarMin = (utcHours * 60 + 4 * lonDeg) % 1440;
+export function estimateSolarAngles(
+  latDeg: number,
+  lonDeg: number,
+  isoOrHhmm: string
+): { elev: number; az: number } {
+  let doy = 152;
+  let utcHours = 12;
+  if (isoOrHhmm.includes('T')) {
+    const dt = new Date(isoOrHhmm);
+    if (!Number.isNaN(dt.getTime())) {
+      const startOfYear = Date.UTC(dt.getUTCFullYear(), 0, 0);
+      doy = Math.floor((dt.getTime() - startOfYear) / 86400000);
+      utcHours = dt.getUTCHours() + dt.getUTCMinutes() / 60;
+    }
+  } else {
+    const [hh, mm] = isoOrHhmm.split(':').map((n) => Number(n) || 0);
+    utcHours = hh + mm / 60;
+  }
+  const gamma = (2 * Math.PI / 365) * (doy - 1 + (utcHours - 12) / 24);
+  const eqtime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(gamma) -
+      0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) -
+      0.040849 * Math.sin(2 * gamma));
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(gamma) +
+    0.070257 * Math.sin(gamma) -
+    0.006758 * Math.cos(2 * gamma) +
+    0.000907 * Math.sin(2 * gamma) -
+    0.002697 * Math.cos(3 * gamma) +
+    0.00148 * Math.sin(3 * gamma);
+  const solarMin = ((utcHours * 60 + eqtime + 4 * lonDeg) % 1440 + 1440) % 1440;
   const haDeg = solarMin / 4 - 180;
   const ha = (haDeg * Math.PI) / 180;
   const lat = (latDeg * Math.PI) / 180;
@@ -791,15 +820,22 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
 
   const usePreview = props.env?.visualPreview === true;
   const fallbackSun = useMemo(() => {
-    const lat = props.env?.latitudeDeg ?? 12.9716;
-    const lon = props.env?.longitudeDeg ?? 77.5946;
-    const hhmm = usePreview
+    const isReplay = props.step?.mode === 'replay';
+    const lat = usePreview
+      ? props.env?.latitudeDeg ?? 12.9716
+      : isReplay
+      ? 39.1434
+      : props.env?.latitudeDeg ?? 12.9716;
+    const lon = usePreview
+      ? props.env?.longitudeDeg ?? 77.5946
+      : isReplay
+      ? -77.2014
+      : props.env?.longitudeDeg ?? 77.5946;
+    const stamp = usePreview
       ? props.env?.timeOfDay ?? '12:00'
-      : props.step?.time_utc
-      ? props.step.time_utc.slice(11, 16)
-      : '12:00';
-    return estimateSolarAngles(lat, lon, hhmm);
-  }, [props.env?.latitudeDeg, props.env?.longitudeDeg, props.env?.timeOfDay, props.step?.time_utc, usePreview]);
+      : props.step?.time_utc ?? '2026-06-01T06:30:00Z';
+    return estimateSolarAngles(lat, lon, stamp);
+  }, [props.env?.latitudeDeg, props.env?.longitudeDeg, props.env?.timeOfDay, props.step?.mode, props.step?.time_utc, usePreview]);
 
   const elevDeg = usePreview
     ? fallbackSun.elev
