@@ -57,6 +57,15 @@ interface Props {
   onQuickLaunch: (scenario: string) => void;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  enableGrade?: boolean;
+  dpr?: [number, number];
+  bloomIntensityDark?: number;
+  bloomIntensityLight?: number;
+  envScale?: number;
+  exposure?: number;
+  rainCount?: number;
+  particleCount?: number;
+  qualityLabel?: string;
   grassCount?: number;
   shadowMapSize?: number;
 }
@@ -100,6 +109,15 @@ export const OverviewPage: React.FC<Props> = ({
   onQuickLaunch,
   enableBloom,
   enableVignette,
+  enableGrade,
+  dpr,
+  bloomIntensityDark,
+  bloomIntensityLight,
+  envScale,
+  exposure,
+  rainCount,
+  particleCount,
+  qualityLabel,
   grassCount,
   shadowMapSize,
 }) => {
@@ -407,6 +425,15 @@ export const OverviewPage: React.FC<Props> = ({
               onQuickWeather={onQuickWeather}
               enableBloom={enableBloom}
               enableVignette={enableVignette}
+              enableGrade={enableGrade}
+              dpr={dpr}
+              bloomIntensityDark={bloomIntensityDark}
+              bloomIntensityLight={bloomIntensityLight}
+              envScale={envScale}
+              exposure={exposure}
+              rainCount={rainCount}
+              particleCount={particleCount}
+              qualityLabel={qualityLabel}
               grassCount={grassCount}
               shadowMapSize={shadowMapSize}
             />

@@ -13,6 +13,15 @@ interface Props {
   onQuickWeather?: (presetKey: string) => void;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  enableGrade?: boolean;
+  dpr?: [number, number];
+  bloomIntensityDark?: number;
+  bloomIntensityLight?: number;
+  envScale?: number;
+  exposure?: number;
+  rainCount?: number;
+  particleCount?: number;
+  qualityLabel?: string;
   grassCount?: number;
   shadowMapSize?: number;
 }
@@ -25,7 +34,27 @@ const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<
   { id: 'bus', preset: 'overview', label: 'Smart Bus', icon: Activity },
 ];
 
-export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather, enableBloom, enableVignette, grassCount, shadowMapSize }) => {
+export const ScenePage: React.FC<Props> = ({
+  step,
+  dark,
+  reducedMotion,
+  runId,
+  env,
+  onQuickWeather,
+  enableBloom,
+  enableVignette,
+  enableGrade,
+  dpr,
+  bloomIntensityDark,
+  bloomIntensityLight,
+  envScale,
+  exposure,
+  rainCount,
+  particleCount,
+  qualityLabel,
+  grassCount,
+  shadowMapSize,
+}) => {
   const [node, setNode] = React.useState<string>('pv');
   const [preset, setPreset] = React.useState<CameraPreset>('overview');
 
@@ -122,6 +151,15 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, e
             onQuickWeather={onQuickWeather}
             enableBloom={enableBloom}
             enableVignette={enableVignette}
+            enableGrade={enableGrade}
+            dpr={dpr}
+            bloomIntensityDark={bloomIntensityDark}
+            bloomIntensityLight={bloomIntensityLight}
+            envScale={envScale}
+            exposure={exposure}
+            rainCount={rainCount}
+            particleCount={particleCount}
+            qualityLabel={qualityLabel}
             grassCount={grassCount}
             shadowMapSize={shadowMapSize}
           />

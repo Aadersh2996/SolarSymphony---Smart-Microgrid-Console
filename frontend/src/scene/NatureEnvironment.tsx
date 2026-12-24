@@ -12,6 +12,7 @@ interface NatureProps {
   windDirectionDeg: number;
   reducedMotion: boolean;
   grassCount?: number;
+  particleCount?: number;
 }
 
 interface TreeSpec {
@@ -116,6 +117,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
   windDirectionDeg,
   reducedMotion,
   grassCount = 1500,
+  particleCount = 100,
 }) => {
   const grassPbr = useMemo(() => loadPBRSet('grass', 18, 18), []);
   const gravelPbr = useMemo(() => loadPBRSet('gravel', 7, 5), []);
@@ -366,7 +368,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
   );
 
   const fireflyGeom = useMemo(() => {
-    const cnt = 95;
+    const cnt = Math.max(0, particleCount);
     const pos = new Float32Array(cnt * 3);
     const phase = new Float32Array(cnt);
     for (let i = 0; i < cnt; i++) {
@@ -382,7 +384,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
     return g;
-  }, []);
+  }, [particleCount]);
 
   const fireflyMat = useMemo(() => createAtmosphericParticleMaterial(), []);
 

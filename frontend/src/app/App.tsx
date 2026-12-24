@@ -922,6 +922,15 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   onQuickLaunch={quickLaunch}
                   enableBloom={tierCfg.enableBloom}
                   enableVignette={tierCfg.enableVignette}
+                  enableGrade={tierCfg.enableGrade}
+                  dpr={tierCfg.dpr}
+                  bloomIntensityDark={tierCfg.bloomIntensityDark}
+                  bloomIntensityLight={tierCfg.bloomIntensityLight}
+                  envScale={tierCfg.envScale}
+                  exposure={tierCfg.exposure}
+                  rainCount={tierCfg.rainCount}
+                  particleCount={tierCfg.particleCount}
+                  qualityLabel={qualityTier}
                   grassCount={tierCfg.grassCount}
                   shadowMapSize={tierCfg.shadowMapSize}
                 />
@@ -936,6 +945,15 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   onQuickWeather={handleQuickWeather}
                   enableBloom={tierCfg.enableBloom}
                   enableVignette={tierCfg.enableVignette}
+                  enableGrade={tierCfg.enableGrade}
+                  dpr={tierCfg.dpr}
+                  bloomIntensityDark={tierCfg.bloomIntensityDark}
+                  bloomIntensityLight={tierCfg.bloomIntensityLight}
+                  envScale={tierCfg.envScale}
+                  exposure={tierCfg.exposure}
+                  rainCount={tierCfg.rainCount}
+                  particleCount={tierCfg.particleCount}
+                  qualityLabel={qualityTier}
                   grassCount={tierCfg.grassCount}
                   shadowMapSize={tierCfg.shadowMapSize}
                 />

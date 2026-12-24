@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, RoundedBox, Text } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, BrightnessContrast } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { RotateCcw, Eye, EyeOff, Layers } from 'lucide-react';
@@ -46,6 +46,15 @@ export interface SceneProps {
   compact?: boolean;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  enableGrade?: boolean;
+  dpr?: [number, number];
+  bloomIntensityDark?: number;
+  bloomIntensityLight?: number;
+  envScale?: number;
+  exposure?: number;
+  rainCount?: number;
+  particleCount?: number;
+  qualityLabel?: string;
   grassCount?: number;
   shadowMapSize?: number;
 }
@@ -207,7 +216,7 @@ function FlowConduit({
     energyMat.uniforms.uSpeed.value = speed * 1.25;
     energyMat.uniforms.uDirection.value = reverse ? -1.0 : 1.0;
     energyMat.uniforms.uActive.value = active ? 1.0 : 0.0;
-    energyMat.uniforms.uIntensity.value = active ? Math.min(1.45, 0.8 + absP / 400) : 0.2;
+    energyMat.uniforms.uIntensity.value = active ? Math.min(0.95, 0.58 + absP / 650) : 0.14;
 
     const mesh = instRef.current;
     if (!mesh) return;
@@ -249,8 +258,7 @@ function FlowConduit({
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={1.65}
-          toneMapped={false}
+          emissiveIntensity={1.08}
         />
       </instancedMesh>
     </group>
@@ -441,7 +449,7 @@ function MicrogridRig({
     battAuraMat.uniforms.uTime.value = reducedMotion ? 0 : t;
     battAuraMat.uniforms.uColor.value.set(degraded ? '#f43f5e' : batW > 1 ? '#10b981' : batW < -1 ? '#22d3ee' : '#64748b');
     battAuraMat.uniforms.uDirection.value = degraded ? 2.5 : batW > 1 ? -1.0 : batW < -1 ? 1.0 : 0.0;
-    battAuraMat.uniforms.uStrength.value = degraded ? 0.85 : Math.abs(batW) > 1 ? 0.72 : 0.18;
+    battAuraMat.uniforms.uStrength.value = degraded ? 0.58 : Math.abs(batW) > 1 ? 0.44 : 0.12;
     if (reducedMotion) return;
     const hvacSpd = 1.2 + Math.min(7, loadW / 65);
     if (hvacFan1Ref.current) hvacFan1Ref.current.rotation.y += delta * hvacSpd;
@@ -738,8 +746,7 @@ function MicrogridRig({
                 ref={sx < 0 ? pulseStripRef : undefined}
                 color={battStateColor}
                 emissive={battStateColor}
-                emissiveIntensity={Math.abs(batW) > 1 ? 1.1 : 0.22}
-                toneMapped={false}
+                emissiveIntensity={Math.abs(batW) > 1 ? 0.76 : 0.18}
               />
             </mesh>
             <mesh position={[0, 0, 0.02]} material={battAuraMat}>
@@ -761,8 +768,7 @@ function MicrogridRig({
                 <meshStandardMaterial
                   color={filled ? socColor : '#1e293b'}
                   emissive={filled ? socColor : '#000000'}
-                  emissiveIntensity={filled ? 1.45 : 0}
-                  toneMapped={false}
+                  emissiveIntensity={filled ? 0.92 : 0}
                 />
               </mesh>
             );
@@ -830,10 +836,9 @@ function MicrogridRig({
         <mesh position={[0, 0.38, 0]}>
           <boxGeometry args={[1.18, 0.06, 0.74]} />
           <meshStandardMaterial
-            color={degraded ? '#f43f5e' : '#06b6d4'}
-            emissive={degraded ? '#f43f5e' : '#22d3ee'}
-            emissiveIntensity={degraded ? 1.55 : 0.92}
-            toneMapped={false}
+            color={degraded ? '#be123c' : '#0891b2'}
+            emissive={degraded ? '#f43f5e' : '#06b6d4'}
+            emissiveIntensity={degraded ? 1.05 : 0.62}
           />
         </mesh>
         <Text
@@ -1172,10 +1177,16 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
 
       <WebGLErrorBoundary fallback={<MicrogridSchematic2D {...props} />}>
         <Canvas
+          key={`${props.qualityLabel ?? 'high'}-${props.shadowMapSize ?? 2048}`}
           shadows
-          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 44, near: 0.2, far: 120 }}
-          dpr={[1, 1.75]}
-          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
+          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 44, near: 0.2, far: 140 }}
+          dpr={props.dpr ?? [1.35, 1.5]}
+          gl={{
+            antialias: (props.qualityLabel ?? 'high') !== 'performance',
+            powerPreference: 'high-performance',
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: props.exposure ?? 1.05,
+          }}
           style={{ width: '100%', height: '100%' }}
         >
           <SkyAndWeather
@@ -1189,6 +1200,8 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             reducedMotion={!!props.reducedMotion}
             darkUi={!!props.dark}
             shadowMapSize={props.shadowMapSize ?? 2048}
+            envScale={props.envScale ?? 1.0}
+            rainCount={props.rainCount ?? 380}
           />
           <NatureEnvironment
             elevationDeg={elevDeg}
@@ -1198,6 +1211,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             windDirectionDeg={windDir}
             reducedMotion={!!props.reducedMotion}
             grassCount={props.grassCount ?? 1500}
+            particleCount={props.particleCount ?? 100}
           />
           <MicrogridRig
             step={props.step}
@@ -1217,16 +1231,30 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             reducedMotion={!!props.reducedMotion}
             onUserOrbit={props.onUserOrbit}
           />
-          {(props.enableBloom || props.enableVignette) && !props.reducedMotion && (
+          {(props.enableBloom || props.enableVignette || props.enableGrade) && !props.reducedMotion && (
             <WebGLErrorBoundary fallback={null}>
-              <EffectComposer multisampling={0}>
-                <Bloom
-                  mipmapBlur
-                  luminanceThreshold={1.15}
-                  intensity={props.dark ? 0.34 : 0.16}
-                />
-                <Vignette eskil={false} offset={0.28} darkness={props.dark ? 0.42 : 0.16} />
-              </EffectComposer>
+              {props.enableGrade ? (
+                <EffectComposer multisampling={0}>
+                  <Bloom
+                    mipmapBlur
+                    levels={7}
+                    luminanceThreshold={0.95}
+                    intensity={props.dark ? (props.bloomIntensityDark ?? 0.42) : (props.bloomIntensityLight ?? 0.2)}
+                  />
+                  <BrightnessContrast brightness={0.02} contrast={0.08} />
+                  <Vignette eskil={false} offset={0.28} darkness={props.dark ? 0.38 : 0.14} />
+                </EffectComposer>
+              ) : (
+                <EffectComposer multisampling={0}>
+                  <Bloom
+                    mipmapBlur
+                    levels={5}
+                    luminanceThreshold={0.95}
+                    intensity={props.dark ? (props.bloomIntensityDark ?? 0.32) : (props.bloomIntensityLight ?? 0.16)}
+                  />
+                  <Vignette eskil={false} offset={0.28} darkness={props.dark ? 0.38 : 0.14} />
+                </EffectComposer>
+              )}
             </WebGLErrorBoundary>
           )}
         </Canvas>

@@ -10,6 +10,25 @@ gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, ScrambleTextPlugin);
 
 export type QualityTier = 'ultra' | 'high' | 'balanced' | 'performance';
 
+export interface MotionTierSpec {
+  enableBloom: boolean;
+  enableVignette: boolean;
+  enableGrade: boolean;
+  enableLenis: boolean;
+  enableCursorTrail: boolean;
+  enableEnergyWave: boolean;
+  enableParticles: boolean;
+  dpr: [number, number];
+  particleCount: number;
+  rainCount: number;
+  grassCount: number;
+  shadowMapSize: number;
+  bloomIntensityDark: number;
+  bloomIntensityLight: number;
+  envScale: number;
+  exposure: number;
+}
+
 export const MOTION_TOKENS = {
   duration: {
     instant: 0.14,
@@ -37,56 +56,76 @@ export const MOTION_TOKENS = {
     ultra: {
       enableBloom: true,
       enableVignette: true,
+      enableGrade: true,
       enableLenis: true,
       enableCursorTrail: true,
       enableEnergyWave: true,
       enableParticles: true,
-      dpr: [1, 2.0] as [number, number],
-      particleCount: 120,
-      rainCount: 480,
-      grassCount: 2200,
-      shadowMapSize: 2048,
+      dpr: [1.75, 2.0] as [number, number],
+      particleCount: 140,
+      rainCount: 520,
+      grassCount: 2800,
+      shadowMapSize: 4096,
+      bloomIntensityDark: 0.42,
+      bloomIntensityLight: 0.2,
+      envScale: 1.15,
+      exposure: 1.08,
     },
     high: {
       enableBloom: true,
       enableVignette: true,
+      enableGrade: false,
       enableLenis: true,
       enableCursorTrail: true,
       enableEnergyWave: true,
       enableParticles: true,
-      dpr: [1, 1.75] as [number, number],
-      particleCount: 100,
+      dpr: [1.35, 1.5] as [number, number],
+      particleCount: 105,
       rainCount: 380,
-      grassCount: 1500,
+      grassCount: 1800,
       shadowMapSize: 2048,
+      bloomIntensityDark: 0.32,
+      bloomIntensityLight: 0.16,
+      envScale: 1.02,
+      exposure: 1.05,
     },
     balanced: {
       enableBloom: false,
       enableVignette: false,
+      enableGrade: false,
       enableLenis: true,
       enableCursorTrail: true,
       enableEnergyWave: true,
       enableParticles: true,
-      dpr: [1, 1.5] as [number, number],
-      particleCount: 65,
-      rainCount: 240,
-      grassCount: 900,
+      dpr: [1.0, 1.0] as [number, number],
+      particleCount: 55,
+      rainCount: 220,
+      grassCount: 950,
       shadowMapSize: 1024,
+      bloomIntensityDark: 0,
+      bloomIntensityLight: 0,
+      envScale: 0.85,
+      exposure: 1.02,
     },
     performance: {
       enableBloom: false,
       enableVignette: false,
+      enableGrade: false,
       enableLenis: false,
       enableCursorTrail: false,
       enableEnergyWave: false,
       enableParticles: false,
-      dpr: [1, 1.1] as [number, number],
+      dpr: [0.65, 0.75] as [number, number],
       particleCount: 0,
-      rainCount: 120,
-      grassCount: 350,
-      shadowMapSize: 1024,
+      rainCount: 110,
+      grassCount: 180,
+      shadowMapSize: 512,
+      bloomIntensityDark: 0,
+      bloomIntensityLight: 0,
+      envScale: 0.55,
+      exposure: 0.94,
     },
-  },
+  } satisfies Record<QualityTier, MotionTierSpec>,
 };
 
 export function detectQualityTier(): QualityTier {
@@ -161,7 +200,7 @@ export interface MotionContextValue {
   setReducedMotion: (v: boolean | ((p: boolean) => boolean)) => void;
   qualityTier: QualityTier;
   setQualityTier: (t: QualityTier) => void;
-  tierCfg: (typeof MOTION_TOKENS.tierConfig)['high'];
+  tierCfg: MotionTierSpec;
   bootDone: boolean;
   markBootDone: () => void;
   activeRoute: NavPage;
