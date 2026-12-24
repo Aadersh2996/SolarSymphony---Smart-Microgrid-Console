@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from microgrid.config import load_yaml
+from microgrid.plant.weather import irradiance_to_pv_w, synthesize_weather_series
 
 
 def _solar_bell(minutes_from_midnight: np.ndarray, peak_pv_w: float) -> np.ndarray:
@@ -229,14 +230,17 @@ def generate_scenario(
     seed: int | None = None,
     start_time_utc: datetime | None = None,
     step_seconds: int = 60,
+    latitude_deg: float | None = None,
+    longitude_deg: float | None = None,
+    pv_capacity_w: float | None = None,
+    cloud_coverage_pct: float | None = None,
+    cloud_density: float | None = None,
+    wind_speed_ms: float | None = None,
+    wind_direction_deg: float | None = None,
+    ambient_temp_c: float | None = None,
+    base_load_w: float | None = None,
+    irradiance_override_wm2: float | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
-    """Generate a reproducible synthetic trace and scenario metadata.
-
-    Columns returned:
-        timestamp_utc, step, pv_w, load_w, grid_import_limit_w, is_outage,
-        true_event_label, quality
-    Note: `faults` metadata is returned separately so detector inputs never receive labels.
-    """
     if name not in SCENARIO_REGISTRY:
         raise KeyError(f"Unknown scenario '{name}'. Available: {sorted(SCENARIO_REGISTRY)}")
     spec = dict(SCENARIO_REGISTRY[name])
@@ -245,28 +249,83 @@ def generate_scenario(
     rng = np.random.default_rng(eff_seed)
 
     base_ts = start_time_utc or datetime(2026, 6, 1, 6, 30, 0, tzinfo=timezone.utc)
-    if name == "clear_solar":
-        base_ts = start_time_utc or datetime(2026, 6, 1, 0, 0, 0, tzinfo=timezone.utc)
+    if name == "clear_solar" and start_time_utc is None:
+        base_ts = datetime(2026, 6, 1, 0, 0, 0, tzinfo=timezone.utc)
         start_min = 0.0
     else:
         start_min = base_ts.hour * 60.0 + base_ts.minute
 
-    minutes = start_min + np.arange(n, dtype=float) * (step_seconds / 60.0)
-    pv = _solar_bell(minutes, float(spec.get("peak_pv_w", 380.0)))
-    ripple = np.zeros(n, dtype=float)
-    for i in range(1, n):
-        ripple[i] = 0.88 * ripple[i - 1] + rng.normal(0.0, 2.5)
-    pv = np.where(pv > 5.0, np.clip(pv + ripple, 0.0, None), 0.0)
-
-    load = _residential_load(
-        minutes,
-        float(spec.get("base_load_w", 180.0)),
-        float(spec.get("peak_load_w", 340.0)),
-        rng,
+    timestamps = [base_ts + timedelta(seconds=i * step_seconds) for i in range(n)]
+    has_env_override = any(
+        v is not None
+        for v in (
+            latitude_deg,
+            longitude_deg,
+            pv_capacity_w,
+            cloud_coverage_pct,
+            cloud_density,
+            wind_speed_ms,
+            wind_direction_deg,
+            ambient_temp_c,
+            irradiance_override_wm2,
+        )
     )
+
+    lat = float(latitude_deg if latitude_deg is not None else 12.9716)
+    lon = float(longitude_deg if longitude_deg is not None else 77.5946)
+    default_cloud = 12.0 if name == "clear_solar" else 42.0 if spec.get("cloud_events") else 24.0
+    c_cov = float(cloud_coverage_pct if cloud_coverage_pct is not None else default_cloud)
+    c_den = float(cloud_density if cloud_density is not None else 0.58)
+    w_spd = float(wind_speed_ms if wind_speed_ms is not None else 3.8)
+    w_dir = float(wind_direction_deg if wind_direction_deg is not None else 235.0)
+    t_amb = float(ambient_temp_c if ambient_temp_c is not None else 27.0)
+    eff_pv_cap = float(pv_capacity_w if pv_capacity_w is not None else spec.get("peak_pv_w", 380.0))
+
+    wx = synthesize_weather_series(
+        timestamps,
+        latitude_deg=lat,
+        longitude_deg=lon,
+        cloud_coverage_pct=c_cov,
+        cloud_density=c_den,
+        wind_speed_ms=w_spd,
+        wind_direction_deg=w_dir,
+        ambient_temp_c=t_amb,
+        irradiance_override_wm2=irradiance_override_wm2,
+        seed=eff_seed + 17,
+    )
+
+    minutes = start_min + np.arange(n, dtype=float) * (step_seconds / 60.0)
+    if has_env_override:
+        pv = np.array(
+            [
+                irradiance_to_pv_w(float(g), eff_pv_cap, float(t))
+                for g, t in zip(wx["irradiance_wm2"], wx["ambient_temp_c"], strict=True)
+            ],
+            dtype=float,
+        )
+        weather_source = "manual_override_model"
+    else:
+        pv = _solar_bell(minutes, float(spec.get("peak_pv_w", 380.0)))
+        ripple = np.zeros(n, dtype=float)
+        for i in range(1, n):
+            ripple[i] = 0.88 * ripple[i - 1] + rng.normal(0.0, 2.5)
+        pv = np.where(pv > 5.0, np.clip(pv + ripple, 0.0, None), 0.0)
+        weather_source = "synthetic_weather_model"
+
+    eff_base_load = float(
+        base_load_w if base_load_w is not None else spec.get("base_load_w", 180.0)
+    )
+    eff_peak_load = (
+        max(eff_base_load * 1.45, eff_base_load + 60.0)
+        if base_load_w is not None
+        else float(spec.get("peak_load_w", 340.0))
+    )
+    load = _residential_load(minutes, eff_base_load, eff_peak_load, rng)
 
     event_labels = np.array(["normal"] * n, dtype=object)
 
+    cloud_arr = wx["cloud_coverage_pct"].copy()
+    irr_arr = wx["irradiance_wm2"].copy()
     for cloud in spec.get("cloud_events", []):
         s, e = max(0, int(cloud["start"])), min(n, int(cloud["end"]))
         atten = float(cloud["attenuation"])
@@ -276,6 +335,11 @@ def generate_scenario(
             envelope[:ramp_len] = np.linspace(1.0, atten, ramp_len)
             envelope[-ramp_len:] = np.linspace(atten, 1.0, ramp_len)
             pv[s:e] *= envelope
+            if irradiance_override_wm2 is None:
+                irr_arr[s:e] *= envelope
+            cloud_arr[s:e] = np.clip(
+                np.maximum(cloud_arr[s:e], 82.0 * (1.0 - envelope) + 25.0), 0.0, 100.0
+            )
             event_labels[s:e] = "genuine_cloud_drop"
 
     for spk in spec.get("spike_events", []):
@@ -294,7 +358,6 @@ def generate_scenario(
             grid_import_limit[s:e] = 0.0
             event_labels[s:e] = "simulated_grid_outage"
 
-    timestamps = [base_ts + timedelta(seconds=i * step_seconds) for i in range(n)]
     df = pd.DataFrame(
         {
             "timestamp_utc": pd.to_datetime(timestamps, utc=True),
@@ -305,6 +368,14 @@ def generate_scenario(
             "is_outage": is_outage,
             "true_event_label": event_labels,
             "quality": "valid",
+            "irradiance_wm2": np.round(irr_arr, 2),
+            "ambient_temp_c": wx["ambient_temp_c"],
+            "wind_speed_ms": wx["wind_speed_ms"],
+            "wind_direction_deg": wx["wind_direction_deg"],
+            "cloud_coverage_pct": np.round(cloud_arr, 2),
+            "cloud_density": wx["cloud_density"],
+            "solar_elevation_deg": wx["solar_elevation_deg"],
+            "solar_azimuth_deg": wx["solar_azimuth_deg"],
         }
     )
 
@@ -320,6 +391,18 @@ def generate_scenario(
         "tasks": spec.get("tasks", []),
         "faults": spec.get("faults", []),
         "cloud_events": spec.get("cloud_events", []),
+        "weather_source": weather_source,
+        "pv_capacity_w": eff_pv_cap,
+        "latitude_deg": lat,
+        "longitude_deg": lon,
+        "base_load_w": eff_base_load,
+        "cloud_coverage_pct": c_cov,
+        "cloud_density": c_den,
+        "wind_speed_ms": w_spd,
+        "wind_direction_deg": w_dir,
+        "ambient_temp_c": t_amb,
+        "irradiance_override_wm2": irradiance_override_wm2,
+        "has_env_override": has_env_override,
     }
     return df, meta
 

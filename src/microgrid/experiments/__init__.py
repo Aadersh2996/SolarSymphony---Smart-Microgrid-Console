@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import sqlite3
 import threading
@@ -37,6 +38,7 @@ from microgrid.forecast.models import load_model_bundle
 from microgrid.metrics import control_metrics, fault_detection_metrics, paired_daily_summary
 from microgrid.plant.scenarios import generate_scenario
 from microgrid.plant.simulator import PlantState, step_plant
+from microgrid.plant.weather import solar_position
 from microgrid.scheduling import FlexibleLoadScheduler
 
 
@@ -376,11 +378,31 @@ def execute_simulation_run(
             ]
     else:
         scen_name = req.scenario_name or "cloud_ramp"
+        parsed_start: datetime | None = None
+        if req.start_time_utc:
+            try:
+                ps = datetime.fromisoformat(req.start_time_utc.replace("Z", "+00:00"))
+                parsed_start = (
+                    ps.astimezone(timezone.utc) if ps.tzinfo else ps.replace(tzinfo=timezone.utc)
+                )
+            except Exception:
+                parsed_start = None
         trace_df, trace_meta = generate_scenario(
             scen_name,
             duration_steps=req.duration_steps,
             seed=req.seed,
+            start_time_utc=parsed_start,
             step_seconds=int(plant_cfg.step_seconds),
+            latitude_deg=req.latitude_deg,
+            longitude_deg=req.longitude_deg,
+            pv_capacity_w=req.pv_capacity_w,
+            cloud_coverage_pct=req.cloud_coverage_pct,
+            cloud_density=req.cloud_density,
+            wind_speed_ms=req.wind_speed_ms,
+            wind_direction_deg=req.wind_direction_deg,
+            ambient_temp_c=req.ambient_temp_c,
+            base_load_w=req.base_load_w,
+            irradiance_override_wm2=req.irradiance_override_wm2,
         )
         warmup_rows = 0
         faults_spec = list(trace_meta.get("faults", []))
@@ -474,6 +496,14 @@ def execute_simulation_run(
     stopped_early = False
 
     try:
+        cum_pv_wh = 0.0
+        cum_load_wh = 0.0
+        cum_grid_imp_wh = 0.0
+        cum_grid_exp_wh = 0.0
+        dt_h = plant_cfg.step_seconds / 3600.0
+        replay_lat = 39.1434
+        replay_lon = -77.2014
+
         for i in range(eval_len):
             if stop_event is not None and stop_event.is_set():
                 stopped_early = True
@@ -722,6 +752,32 @@ def execute_simulation_run(
                     served_frac = max(0.0, 1.0 - min(flex_w, p_res.unserved_load_w) / flex_w)
                 scheduler.commit_service(active_ids, served_fraction=served_frac)
 
+            def _opt_float(col: str, _idx: int = i) -> float | None:
+                if col not in corrupted_eval.columns:
+                    return None
+                val = corrupted_eval[col].iloc[_idx]
+                if pd.isna(val):
+                    return None
+                fval = float(val)
+                return round(fval, 3) if math.isfinite(fval) else None
+
+            if req.mode == "replay":
+                sp_pos = solar_position(replay_lat, replay_lon, exp_ts)
+                sol_elev: float | None = sp_pos.elevation_deg
+                sol_az: float | None = sp_pos.azimuth_deg
+                wx_src = "nist_observed"
+            else:
+                sol_elev = _opt_float("solar_elevation_deg")
+                sol_az = _opt_float("solar_azimuth_deg")
+                wx_src = str(trace_meta.get("weather_source", "synthetic_weather_model"))
+
+            cum_pv_wh += p_res.pv_w * dt_h
+            cum_load_wh += p_res.load_w * dt_h
+            if p_res.grid_w > 0.0:
+                cum_grid_imp_wh += p_res.grid_w * dt_h
+            else:
+                cum_grid_exp_wh += -p_res.grid_w * dt_h
+
             row = {
                 "step": i,
                 "time_utc": exp_ts.isoformat(),
@@ -755,6 +811,19 @@ def execute_simulation_run(
                 "load_fc_h1_hi_w": round(load_fc.upper_w[0], 3),
                 "load_fc_h5_w": round(load_fc.point_w[min(4, len(load_fc.point_w) - 1)], 3),
                 "load_fc_h15_w": round(load_fc.point_w[min(14, len(load_fc.point_w) - 1)], 3),
+                "irradiance_wm2": _opt_float("irradiance_wm2"),
+                "ambient_temp_c": _opt_float("ambient_temp_c"),
+                "wind_speed_ms": _opt_float("wind_speed_ms"),
+                "wind_direction_deg": _opt_float("wind_direction_deg"),
+                "cloud_coverage_pct": _opt_float("cloud_coverage_pct"),
+                "cloud_density": _opt_float("cloud_density"),
+                "solar_elevation_deg": sol_elev,
+                "solar_azimuth_deg": sol_az,
+                "weather_source": wx_src,
+                "cumulative_pv_wh": round(cum_pv_wh, 4),
+                "cumulative_load_wh": round(cum_load_wh, 4),
+                "cumulative_grid_import_wh": round(cum_grid_imp_wh, 4),
+                "cumulative_grid_export_wh": round(cum_grid_exp_wh, 4),
                 "discharge_reserve_wh": round(dis_res, 4),
                 "charge_headroom_wh": round(ch_head, 4),
                 "reserve_conflict": bool(res_conf),

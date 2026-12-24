@@ -28,6 +28,7 @@ from microgrid.control import controller_metadata
 from microgrid.experiments import RunStore, execute_simulation_run
 from microgrid.forecast.models import load_model_bundle
 from microgrid.plant.scenarios import list_scenarios
+from microgrid.plant.weather import LOCATION_PRESETS
 from microgrid.transport.serial_adapter import ESP32SerialAdapter
 
 MAX_CONCURRENT_RUNS = int(os.environ.get("SOLARSYMPHONY_MAX_CONCURRENT_RUNS", "2"))
@@ -127,18 +128,23 @@ def health() -> dict[str, Any]:
 
 @app.get("/scenarios")
 def get_scenarios() -> dict[str, Any]:
-    return {"scenarios": list_scenarios()}
+    return {"scenarios": list_scenarios(), "locations": LOCATION_PRESETS}
 
 
 @app.get("/datasets")
 def get_datasets() -> dict[str, Any]:
     manifests: list[dict[str, Any]] = []
-    for p in sorted(Path("data/manifests").glob("*.json")) + sorted(
-        Path("data/processed").glob("manifest.json")
+    seen_keys: set[tuple[str, str]] = set()
+    for p in sorted(Path("data/processed").glob("manifest.json")) + sorted(
+        Path("data/manifests").glob("*.json")
     ):
-        if p.exists():
+        if p.exists() and p.name != "nist_inspection.json":
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
+                key = (str(data.get("dataset_name", p.stem)), str(data.get("portal_url", "")))
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
                 data["_manifest_path"] = str(p).replace("\\", "/")
                 manifests.append(data)
             except Exception:

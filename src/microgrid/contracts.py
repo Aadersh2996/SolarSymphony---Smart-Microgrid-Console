@@ -336,6 +336,17 @@ class RunCreateRequest(BaseModel):
     error_block_mode: Literal["ordered", "iid"] = "ordered"
     enable_reserve_check: bool = True
     reserve_percentile: float = Field(default=0.90, gt=0.0, lt=1.0)
+    latitude_deg: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude_deg: float | None = Field(default=None, ge=-180.0, le=180.0)
+    start_time_utc: str | None = Field(default=None, max_length=40)
+    pv_capacity_w: float | None = Field(default=None, gt=0.0, le=50000.0)
+    cloud_coverage_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    cloud_density: float | None = Field(default=None, ge=0.0, le=1.0)
+    wind_speed_ms: float | None = Field(default=None, ge=0.0, le=40.0)
+    wind_direction_deg: float | None = Field(default=None, ge=0.0, le=360.0)
+    ambient_temp_c: float | None = Field(default=None, ge=-30.0, le=55.0)
+    base_load_w: float | None = Field(default=None, ge=0.0, le=10000.0)
+    irradiance_override_wm2: float | None = Field(default=None, ge=0.0, le=1400.0)
 
 
 class APIErrorResponse(BaseModel):

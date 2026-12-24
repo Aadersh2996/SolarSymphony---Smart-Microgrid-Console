@@ -55,30 +55,32 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="panel p-4">
-          <h2 className="text-sm font-semibold mb-2">Mean Daily Cumulative Ramp Exceedance (W) — Lower is Better</h2>
+          <h2 className="text-sm font-semibold mb-1">Mean Daily Cumulative Ramp Exceedance (W)</h2>
+          <p className="text-[11px] text-slate-400 mb-2">Source: NIST NZERTF Y2 locked_test (14 days, Dec 2015–Feb 2016) · Lower is better</p>
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData}>
+              <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" />
-                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="W" width={54} />
+                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: 'Exceedance (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
                 <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-                <Bar dataKey="rampExc" name="Cum. Ramp Exceedance (W)" fill="#22d3ee" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="rampExc" name="Cum. Ramp Exceedance (W)" fill="#0891b2" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         <div className="panel p-4">
-          <h2 className="text-sm font-semibold mb-2">Mean Daily Battery Throughput (Wh)</h2>
+          <h2 className="text-sm font-semibold mb-1">Mean Daily Battery Throughput (Wh)</h2>
+          <p className="text-[11px] text-slate-400 mb-2">Source: NIST NZERTF Y2 locked_test (14 days, 500 Wh / ±400 W / η=0.95)</p>
           <div className="h-[250px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData}>
+              <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" />
-                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="Wh" width={54} />
+                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
                 <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Legend wrapperStyle={{ fontSize: 10 }} />
                 <Bar dataKey="throughput" name="Throughput (Wh)" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>

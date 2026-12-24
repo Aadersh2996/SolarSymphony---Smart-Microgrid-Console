@@ -1,15 +1,16 @@
 import React from 'react';
 import { MicrogridScene3D } from '../scene/MicrogridScene3D';
-import type { StepRow } from '../services/types';
+import type { EnvironmentSettings, StepRow } from '../services/types';
 
 interface Props {
   step: StepRow | null;
   dark: boolean;
   reducedMotion: boolean;
   runId: string | null;
+  env?: EnvironmentSettings;
 }
 
-export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId }) => {
+export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env }) => {
   const [node, setNode] = React.useState<string>('pv');
 
   const inspectorDetails: Record<string, { title: string; rows: [string, string][] }> = {
@@ -17,8 +18,10 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId })
       title: 'Solar PV Array (Rooftop)',
       rows: [
         ['Measured / Simulated Power', `${(step?.pv_w ?? 0).toFixed(2)} W`],
+        ['Irradiance / Cloud', `${step?.irradiance_wm2 != null ? `${step.irradiance_wm2.toFixed(1)} W/m²` : 'Unavailable'} · ${step?.cloud_coverage_pct != null ? `${step.cloud_coverage_pct.toFixed(0)}%` : 'Unavailable'}`],
         ['PV Used / Curtailed', `${(step?.pv_used_w ?? 0).toFixed(1)} W / ${(step?.curtailment_w ?? 0).toFixed(1)} W`],
         ['Forecast h+1 (90% CI)', `${(step?.pv_fc_h1_w ?? 0).toFixed(1)} [${(step?.pv_fc_h1_lo_w ?? 0).toFixed(1)}, ${(step?.pv_fc_h1_hi_w ?? 0).toFixed(1)}] W`],
+        ['Sun Elevation / Azimuth', step?.solar_elevation_deg != null ? `${step.solar_elevation_deg.toFixed(1)}° / ${step.solar_azimuth_deg?.toFixed(1)}°` : 'Preview'],
         ['Model Version', step?.model_pv_version ?? '—'],
       ],
     },
@@ -36,8 +39,8 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId })
       rows: [
         ['Total Load (Crit + Flex)', `${(step?.load_w ?? 0).toFixed(2)} W`],
         ['Critical / Flexible', `${(step?.critical_load_w ?? 0).toFixed(1)} W / ${(step?.flexible_load_w ?? 0).toFixed(1)} W`],
-        ['Unserved Load', `${(step?.unserved_load_w ?? 0).toFixed(2)} W`],
-        ['Active Tasks', step?.active_tasks || 'None'],
+        ['Ambient Temp / Wind', `${step?.ambient_temp_c != null ? `${step.ambient_temp_c.toFixed(1)} °C` : 'Unavailable'} · ${step?.wind_speed_ms != null ? `${step.wind_speed_ms.toFixed(1)} m/s` : 'Unavailable'}`],
+        ['Unserved Load / Tasks', `${(step?.unserved_load_w ?? 0).toFixed(2)} W · ${step?.active_tasks || 'None'}`],
       ],
     },
     grid: {
@@ -64,13 +67,14 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId })
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <div className="xl:col-span-8 h-[560px]">
+      <div className="xl:col-span-8 h-[600px]">
         <MicrogridScene3D
           step={step}
           selectedNode={node}
           onSelectNode={setNode}
           dark={dark}
           reducedMotion={reducedMotion}
+          env={env}
         />
       </div>
       <div className="xl:col-span-4 space-y-4">
@@ -95,7 +99,7 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId })
           <div className="font-mono text-[11px]">B &lt; 0 ⇒ Charging from bus</div>
           <div className="font-mono text-[11px]">G = N − B (&gt;0 import, &lt;0 export)</div>
           <p className="text-[11px] pt-1">
-            Note: Simulator-only visualisation. Grid exchange is simulated; not a validated physical digital twin.
+            Simulator-only visualisation. Grid exchange is simulated; not a validated physical digital twin.
           </p>
         </div>
       </div>

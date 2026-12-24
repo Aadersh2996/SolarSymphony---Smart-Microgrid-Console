@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ResponsiveContainer,
   ComposedChart,
+  BarChart,
+  Bar,
   Line,
   Area,
   XAxis,
@@ -11,7 +13,7 @@ import {
   Legend,
 } from 'recharts';
 import { api } from '../services/api';
-import { EmptyState } from '../components/UI';
+import { ChartFrame, EmptyState } from '../components/UI';
 
 interface Props {
   dark: boolean;
@@ -29,32 +31,41 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
   }, []);
 
   useEffect(() => {
-    api
-      .modelPreview(target, 360)
-      .then(setPreview)
-      .catch(() => setPreview(null));
+    api.modelPreview(target, 360).then(setPreview).catch(() => setPreview(null));
   }, [target]);
 
   if (err || !modelsData?.available) {
     return (
       <EmptyState
         title="Forecast models not yet available"
-        message={err || 'Run `python -m microgrid.cli train --config configs/forecast.yaml --device auto` to train the model ladder and populate locked-test predictions.'}
+        message={err || 'Run `python -m microgrid.cli train --config configs/forecast.yaml --device auto` to train the model ladder.'}
       />
     );
   }
 
   const reg = modelsData.registry;
   const tInfo = reg.targets?.[target];
+  const winnerName = reg.selected_models?.[target]?.model_name ?? preview?.model_name;
   const chartData = (preview?.rows || []).map((r: any, idx: number) => ({
     idx,
     t: String(r.time_utc).slice(11, 16),
     actual: r[`${horizon}_true`],
     pred: r[`${horizon}_pred`],
     band: [r[`${horizon}_lo`], r[`${horizon}_hi`]],
-    lo: r[`${horizon}_lo`],
-    hi: r[`${horizon}_hi`],
   }));
+
+  const winnerTest = tInfo?.models?.[winnerName]?.locked_test?.by_horizon || {};
+  const horizonErrData = ['h01', 'h05', 'h15']
+    .filter((k) => winnerTest[k])
+    .map((k) => ({
+      horizon: `+${Number(k.slice(1))} min`,
+      rmse: winnerTest[k].rmse_w,
+      mae: winnerTest[k].mae_w,
+      picp: winnerTest[k].picp != null ? Number((winnerTest[k].picp * 100).toFixed(1)) : null,
+    }));
+
+  const gridStroke = dark ? '#1e293b' : '#cbd5e1';
+  const ttStyle = { backgroundColor: dark ? '#0d141f' : '#ffffff', borderColor: dark ? '#334155' : '#cbd5e1', fontSize: 11 };
 
   return (
     <div className="space-y-5">
@@ -62,7 +73,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
         <div>
           <h1 className="text-lg font-semibold">Forecast Studio — Locked Test Evaluation</h1>
           <p className="text-xs text-slate-400">
-            NIST NZERTF Year 2 (scaled ×0.04) · Nominal 90% split-conformal prediction intervals · Chronological splits
+            NIST NZERTF Year 2 (scaled ×0.04) · Nominal 90% split-conformal intervals · Chronological splits
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -72,7 +83,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
               onClick={() => setTarget(t)}
               className={`px-3 py-1.5 rounded-md text-xs font-mono border transition ${
                 target === t
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-400'
+                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-400 font-semibold'
                   : 'border-slate-500/30 hover:bg-slate-500/10'
               }`}
             >
@@ -86,7 +97,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
               onClick={() => setHorizon(h)}
               className={`px-2.5 py-1.5 rounded-md text-xs font-mono border transition ${
                 horizon === h
-                  ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-400'
+                  ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-400 font-semibold'
                   : 'border-slate-500/30 hover:bg-slate-500/10'
               }`}
             >
@@ -96,32 +107,52 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
         </div>
       </div>
 
-      <div className="panel p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-semibold">
-            Actual vs Predicted ({target}, horizon +{horizon.slice(1)} min) — Winner: {preview?.model_name ?? '—'}
-          </h2>
-          <span className="text-[11px] font-mono text-cyan-400">Split: LOCKED_TEST (6h slice)</span>
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-8">
+          <ChartFrame
+            title={`Actual vs Predicted (${target}, +${horizon.slice(1)} min)`}
+            subtitle={`Validation winner: ${winnerName ?? '—'} · 90% prediction interval`}
+            source="NIST Locked Test"
+            runStatus="FROZEN"
+            height={305}
+            emptyMessage={chartData.length ? undefined : 'No locked-test preview rows available.'}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="t" tick={{ fontSize: 10 }} stroke="#64748b" minTickGap={24} label={{ value: 'Time (UTC)', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={54} label={{ value: 'Power (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+                <Tooltip contentStyle={ttStyle} />
+                <Legend wrapperStyle={{ fontSize: 11 }} />
+                <Area type="monotone" dataKey="band" name="90% Interval (W)" stroke="none" fill="#0891b2" fillOpacity={0.2} isAnimationActive={false} />
+                <Line type="monotone" dataKey="actual" name="Actual (W)" stroke="#f59e0b" dot={false} strokeWidth={1.8} isAnimationActive={false} />
+                <Line type="monotone" dataKey="pred" name="Predicted (W)" stroke="#0891b2" dot={false} strokeWidth={1.6} strokeDasharray="5 2" isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </ChartFrame>
         </div>
-        <div className="h-[320px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-              <XAxis dataKey="t" tick={{ fontSize: 10 }} stroke="#64748b" minTickGap={24} />
-              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="W" width={54} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: dark ? '#0d141f' : '#ffffff',
-                  borderColor: dark ? '#334155' : '#cbd5e1',
-                  fontSize: 11,
-                }}
-              />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Area type="monotone" dataKey="band" name="90% Interval (W)" stroke="none" fill="#22d3ee" fillOpacity={0.20} isAnimationActive={false} />
-              <Line type="monotone" dataKey="actual" name="Actual (W)" stroke="#f59e0b" dot={false} strokeWidth={1.8} isAnimationActive={false} />
-              <Line type="monotone" dataKey="pred" name="Predicted (W)" stroke="#22d3ee" dot={false} strokeWidth={1.6} strokeDasharray="5 2" isAnimationActive={false} />
-            </ComposedChart>
-          </ResponsiveContainer>
+
+        <div className="xl:col-span-4">
+          <ChartFrame
+            title="Forecast Error vs Horizon"
+            subtitle={`Locked-test MAE & RMSE for ${winnerName ?? 'winner'}`}
+            source="Registry Metrics"
+            runStatus="FROZEN"
+            height={305}
+            emptyMessage={horizonErrData.length ? undefined : 'Unavailable for selected model.'}
+          >
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={horizonErrData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+                <XAxis dataKey="horizon" tick={{ fontSize: 10 }} stroke="#64748b" label={{ value: 'Forecast horizon (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={50} label={{ value: 'Error (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+                <Tooltip contentStyle={ttStyle} />
+                <Legend wrapperStyle={{ fontSize: 10 }} />
+                <Bar dataKey="mae" name="MAE (W)" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="rmse" name="RMSE (W)" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartFrame>
         </div>
       </div>
 

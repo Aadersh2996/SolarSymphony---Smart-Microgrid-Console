@@ -1,4 +1,4 @@
-import type { HealthResponse, RunCreatePayload, RunSummary, ScenarioSpec, StepRow } from './types';
+import type { HealthResponse, LocationPreset, RunCreatePayload, RunSummary, ScenarioSpec, StepRow } from './types';
 
 const BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -21,7 +21,7 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   health: () => fetchJSON<HealthResponse>('/health'),
-  scenarios: () => fetchJSON<{ scenarios: ScenarioSpec[] }>('/scenarios'),
+  scenarios: () => fetchJSON<{ scenarios: ScenarioSpec[]; locations?: Record<string, LocationPreset> }>('/scenarios'),
   datasets: () => fetchJSON<{ manifests: any[]; audit_report: any }>('/datasets'),
   models: () => fetchJSON<{ available: boolean; registry: any; gru_training_curves?: any }>('/models'),
   modelPreview: (target: 'pv_w' | 'load_w' | 'net_demand_w', limit = 360) =>

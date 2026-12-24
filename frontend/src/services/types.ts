@@ -51,6 +51,19 @@ export interface StepRow {
   load_fc_h1_hi_w: number;
   load_fc_h5_w: number;
   load_fc_h15_w: number;
+  irradiance_wm2?: number | null;
+  ambient_temp_c?: number | null;
+  wind_speed_ms?: number | null;
+  wind_direction_deg?: number | null;
+  cloud_coverage_pct?: number | null;
+  cloud_density?: number | null;
+  solar_elevation_deg?: number | null;
+  solar_azimuth_deg?: number | null;
+  weather_source?: string | null;
+  cumulative_pv_wh?: number | null;
+  cumulative_load_wh?: number | null;
+  cumulative_grid_import_wh?: number | null;
+  cumulative_grid_export_wh?: number | null;
   discharge_reserve_wh: number;
   charge_headroom_wh: number;
   reserve_conflict: boolean;
@@ -103,6 +116,33 @@ export interface ScenarioSpec {
   is_synthetic: boolean;
 }
 
+export interface LocationPreset {
+  label: string;
+  latitude_deg: number;
+  longitude_deg: number;
+}
+
+export interface EnvironmentSettings {
+  visualPreview: boolean;
+  timeOfDay: string;
+  locationKey: string;
+  latitudeDeg: number;
+  longitudeDeg: number;
+  irradianceMode: 'auto' | 'manual';
+  irradianceWm2: number;
+  cloudCoveragePct: number;
+  cloudDensity: number;
+  windSpeedMs: number;
+  windDirectionDeg: number;
+  ambientTempC: number;
+  pvCapacityW: number;
+  initialSocPct: number;
+  baseLoadW: number;
+  rampLimitWPerMin: number;
+  playbackSpeed: number;
+  replayDelayMs: number;
+}
+
 export interface RunCreatePayload {
   run_id?: string;
   mode: OperatingMode;
@@ -119,8 +159,20 @@ export interface RunCreatePayload {
   grid_import_limit_w?: number | null;
   enable_dr: boolean;
   enable_fault_checks: boolean;
+  replay_delay_ms?: number;
   error_block_mode?: 'ordered' | 'iid';
   enable_reserve_check?: boolean;
+  latitude_deg?: number | null;
+  longitude_deg?: number | null;
+  start_time_utc?: string | null;
+  pv_capacity_w?: number | null;
+  cloud_coverage_pct?: number | null;
+  cloud_density?: number | null;
+  wind_speed_ms?: number | null;
+  wind_direction_deg?: number | null;
+  ambient_temp_c?: number | null;
+  base_load_w?: number | null;
+  irradiance_override_wm2?: number | null;
 }
 
 export interface HealthResponse {
