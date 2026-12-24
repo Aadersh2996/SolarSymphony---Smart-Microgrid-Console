@@ -34,8 +34,10 @@ import type {
   StepRow,
 } from '../services/types';
 import { DEFAULT_ENV, EnvironmentPanel, WEATHER_PRESETS } from '../components/EnvironmentPanel';
+import { BootSequence } from '../components/BootSequence';
 import { ModeBadge, StreamPill } from '../components/UI';
 import { SolarCursor } from '../components/SolarCursor';
+import { MotionProvider, motionBus, useMotion, type QualityTier } from '../motion/MotionEngine';
 import { OverviewPage } from '../features/OverviewPage';
 import { ScenePage } from '../features/ScenePage';
 import { ForecastPage } from '../features/ForecastPage';
@@ -98,8 +100,27 @@ const SolarBrandMark: React.FC = () => (
   </svg>
 );
 
-export const App: React.FC = () => {
-  const [page, setPage] = useState<NavPage>('overview');
+const VALID_PAGES: NavPage[] = [
+  'overview',
+  'scene',
+  'forecast',
+  'control',
+  'simulator',
+  'dr',
+  'faults',
+  'experiments',
+  'data',
+  'system',
+];
+
+function readHashPage(): NavPage {
+  if (typeof window === 'undefined') return 'overview';
+  const h = window.location.hash.replace(/^#\/?/, '').trim() as NavPage;
+  return VALID_PAGES.includes(h) ? h : 'overview';
+}
+
+const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ page, setPage }) => {
+  const { reducedMotion, setReducedMotion, qualityTier, setQualityTier, tierCfg, markBootDone } = useMotion();
   const [dark, setDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem('solarsymphony-theme') === 'dark';
@@ -114,9 +135,10 @@ export const App: React.FC = () => {
       return false;
     }
   });
-  const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [envDrawerOpen, setEnvDrawerOpen] = useState<boolean>(false);
+  const [initProgress, setInitProgress] = useState<number>(0.15);
+  const [apiReady, setApiReady] = useState<boolean>(false);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
@@ -143,6 +165,7 @@ export const App: React.FC = () => {
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef<number>(0);
   const drawerRef = useRef<HTMLDivElement | null>(null);
+  const waveRef = useRef<HTMLDivElement | null>(null);
   const sweepRef = useRef<HTMLDivElement | null>(null);
   const bgDarkRef = useRef<HTMLDivElement | null>(null);
   const bgLightRef = useRef<HTMLDivElement | null>(null);
@@ -230,22 +253,32 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
-    if (reducedMotion || !sweepRef.current) return;
-    gsap.fromTo(
-      sweepRef.current,
-      { scaleX: 0, opacity: 1 },
-      {
-        scaleX: 1,
-        duration: 0.42,
-        ease: 'power3.out',
-        onComplete: () => {
-          if (sweepRef.current) {
-            gsap.to(sweepRef.current, { opacity: 0, duration: 0.28, ease: 'power1.out' });
-          }
-        },
-      }
-    );
-  }, [page, reducedMotion]);
+    if (reducedMotion) return;
+    motionBus.emitPulse(`route:${page}`);
+    if (sweepRef.current) {
+      gsap.fromTo(
+        sweepRef.current,
+        { scaleX: 0, opacity: 1 },
+        {
+          scaleX: 1,
+          duration: 0.42,
+          ease: 'power3.out',
+          onComplete: () => {
+            if (sweepRef.current) {
+              gsap.to(sweepRef.current, { opacity: 0, duration: 0.28, ease: 'power1.out' });
+            }
+          },
+        }
+      );
+    }
+    if (waveRef.current && tierCfg.enableEnergyWave) {
+      gsap.fromTo(
+        waveRef.current,
+        { xPercent: -120, opacity: 0.85 },
+        { xPercent: 160, opacity: 0, duration: 0.56, ease: 'power3.inOut' }
+      );
+    }
+  }, [page, reducedMotion, tierCfg.enableEnergyWave]);
 
   useEffect(() => {
     if (envDrawerOpen && drawerRef.current && !reducedMotion) {
@@ -265,11 +298,17 @@ export const App: React.FC = () => {
 
   const refreshMeta = useCallback(async () => {
     try {
-      const [h, sc, rs] = await Promise.all([api.health(), api.scenarios(), api.runs(250)]);
+      const h = await api.health();
       setHealth(h);
+      setInitProgress((p) => Math.max(p, 0.4));
+      const sc = await api.scenarios();
       setScenarios(sc.scenarios);
       if (sc.locations) setLocations(sc.locations);
+      setInitProgress((p) => Math.max(p, 0.7));
+      const rs = await api.runs(250);
       setRuns(rs.runs);
+      setInitProgress(1);
+      setApiReady(true);
       setConnected(true);
       setBannerError(null);
       if (!activeRunId && rs.runs.length > 0) {
@@ -551,8 +590,25 @@ export const App: React.FC = () => {
 
   return (
     <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
-      <SolarCursor dark={dark} reducedMotion={reducedMotion} />
+      <BootSequence
+        dark={dark}
+        reducedMotion={reducedMotion}
+        initProgress={initProgress}
+        apiReady={apiReady}
+        onComplete={markBootDone}
+      />
+      <SolarCursor dark={dark} reducedMotion={reducedMotion} enableTrail={tierCfg.enableCursorTrail} />
       <div ref={sweepRef} className="horizon-sweep opacity-0" aria-hidden="true" />
+      <div
+        ref={waveRef}
+        className="fixed inset-y-0 left-0 w-1/3 z-[90] pointer-events-none opacity-0"
+        style={{
+          background: dark
+            ? 'linear-gradient(90deg, transparent, rgba(34,211,238,0.14), rgba(245,158,11,0.08), transparent)'
+            : 'linear-gradient(90deg, transparent, rgba(2,132,199,0.10), rgba(245,158,11,0.08), transparent)',
+        }}
+        aria-hidden="true"
+      />
 
       <div
         ref={bgDarkRef}
@@ -735,6 +791,20 @@ export const App: React.FC = () => {
               <span className="hidden md:inline">Env &amp; Weather</span>
             </button>
             <button
+              onClick={() => {
+                const order: QualityTier[] = ['high', 'balanced', 'low'];
+                setQualityTier(order[(order.indexOf(qualityTier) + 1) % order.length]);
+              }}
+              className="hidden sm:flex px-2 py-1.5 rounded-md ss-btn-ghost text-[10px] font-mono uppercase items-center gap-1"
+              title="Cycle WebGL & motion quality tier"
+              aria-label="Cycle rendering quality tier"
+            >
+              <span>FX:</span>
+              <span className={qualityTier === 'high' ? 'text-emerald-400 font-semibold' : qualityTier === 'balanced' ? 'text-cyan-400 font-semibold' : 'text-amber-400 font-semibold'}>
+                {qualityTier === 'balanced' ? 'BAL' : qualityTier.toUpperCase()}
+              </span>
+            </button>
+            <button
               onClick={() => setReducedMotion((m) => !m)}
               className={`px-2 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1 transition ${
                 reducedMotion
@@ -760,7 +830,11 @@ export const App: React.FC = () => {
 
         {envDrawerOpen && (
           <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[3px]">
-            <div ref={drawerRef} className="w-full max-w-2xl h-full overflow-y-auto p-4 bg-slate-100/95 dark:bg-[#070d18]/95 border-l border-slate-500/25 shadow-2xl space-y-3">
+            <div
+              ref={drawerRef}
+              data-lenis-prevent
+              className="drawer-scroll w-full max-w-2xl h-full overflow-y-auto p-4 bg-slate-100/95 dark:bg-[#070d18]/95 border-l border-slate-500/25 shadow-2xl space-y-3"
+            >
               <div className="flex items-center justify-between">
                 <div className="text-xs font-mono uppercase tracking-[0.14em] text-amber-600 dark:text-amber-400 font-semibold">
                   Environment &amp; Weather Drawer
@@ -829,6 +903,8 @@ export const App: React.FC = () => {
                   onStopRun={handleStop}
                   onNavigate={setPage}
                   onQuickLaunch={quickLaunch}
+                  enableBloom={tierCfg.enableBloom}
+                  enableVignette={tierCfg.enableVignette}
                 />
               )}
               {page === 'scene' && (
@@ -839,6 +915,8 @@ export const App: React.FC = () => {
                   runId={activeRunId}
                   env={env}
                   onQuickWeather={handleQuickWeather}
+                  enableBloom={tierCfg.enableBloom}
+                  enableVignette={tierCfg.enableVignette}
                 />
               )}
               {page === 'forecast' && <ForecastPage dark={dark} />}
@@ -902,5 +980,35 @@ export const App: React.FC = () => {
         </main>
       </div>
     </div>
+  );
+};
+
+export const App: React.FC = () => {
+  const [page, setPageState] = useState<NavPage>(() => readHashPage());
+
+  const setPage = useCallback((next: NavPage) => {
+    setPageState(next);
+    const nextHash = `#${next}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashOrPop = () => {
+      setPageState(readHashPage());
+    };
+    window.addEventListener('hashchange', onHashOrPop);
+    window.addEventListener('popstate', onHashOrPop);
+    return () => {
+      window.removeEventListener('hashchange', onHashOrPop);
+      window.removeEventListener('popstate', onHashOrPop);
+    };
+  }, []);
+
+  return (
+    <MotionProvider activeRoute={page} setActiveRoute={setPage}>
+      <AppShell page={page} setPage={setPage} />
+    </MotionProvider>
   );
 };

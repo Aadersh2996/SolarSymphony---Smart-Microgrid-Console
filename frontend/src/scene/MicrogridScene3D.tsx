@@ -1,11 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, RoundedBox, Text } from '@react-three/drei';
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { RotateCcw, Eye, EyeOff, Layers } from 'lucide-react';
 import type { EnvironmentSettings, StepRow } from '../services/types';
 import { cursorBus } from '../services/cursorBus';
+import {
+  createBatteryAuraMaterial,
+  createConduitEnergyMaterial,
+  createSolarShimmerMaterial,
+} from './energyShaders';
 import { MicrogridSchematic2D } from './MicrogridSchematic2D';
 import { SkyAndWeather } from './SkyAndWeather';
 import { NatureEnvironment } from './NatureEnvironment';
@@ -31,6 +37,8 @@ export interface SceneProps {
   onUserOrbit?: () => void;
   onQuickWeather?: (presetKey: string) => void;
   compact?: boolean;
+  enableBloom?: boolean;
+  enableVignette?: boolean;
 }
 
 const QUICK_WEATHER = [
@@ -165,25 +173,37 @@ function FlowConduit({
   }, [start, end, midOffsetY]);
 
   const tubeGeom = useMemo(() => new THREE.TubeGeometry(curve, 30, cableRadius, 8, false), [curve, cableRadius]);
+  const sleeveGeom = useMemo(() => new THREE.TubeGeometry(curve, 30, cableRadius * 1.48, 8, false), [curve, cableRadius]);
+  const energyMat = useMemo(() => createConduitEnergyMaterial(color), [color]);
   const pulseGeom = useMemo(() => new THREE.CapsuleGeometry(0.048, 0.16, 4, 8), []);
 
   useEffect(() => {
     return () => {
       tubeGeom.dispose();
+      sleeveGeom.dispose();
+      energyMat.dispose();
       pulseGeom.dispose();
     };
-  }, [tubeGeom, pulseGeom]);
+  }, [tubeGeom, sleeveGeom, energyMat, pulseGeom]);
 
-  useFrame((_, delta) => {
-    const mesh = instRef.current;
-    if (!mesh) return;
+  useFrame((state, delta) => {
     const absP = Math.abs(powerW);
     const active = absP > 1;
+    const speed = Math.min(1.5, 0.24 + absP / 300);
+
+    energyMat.uniforms.uTime.value = state.clock.elapsedTime;
+    energyMat.uniforms.uColor.value.set(color);
+    energyMat.uniforms.uSpeed.value = speed * 1.25;
+    energyMat.uniforms.uDirection.value = reverse ? -1.0 : 1.0;
+    energyMat.uniforms.uActive.value = active ? 1.0 : 0.0;
+    energyMat.uniforms.uIntensity.value = active ? Math.min(1.45, 0.8 + absP / 400) : 0.2;
+
+    const mesh = instRef.current;
+    if (!mesh) return;
     if (!reducedMotion && active) {
-      const speed = Math.min(1.5, 0.24 + absP / 300);
       phase.current = (phase.current + delta * speed) % 1;
     }
-    const scaleBoost = Math.min(1.35, 0.8 + absP / 400);
+    const scaleBoost = Math.min(1.3, 0.78 + absP / 420);
     for (let i = 0; i < count; i++) {
       if (!active) {
         dummy.scale.set(0, 0, 0);
@@ -199,7 +219,7 @@ function FlowConduit({
       dummy.position.copy(pos);
       dummy.quaternion.copy(quat);
       const fade = Math.sin(t * Math.PI);
-      const s = scaleBoost * (0.6 + 0.4 * fade);
+      const s = scaleBoost * (0.58 + 0.42 * fade);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -213,20 +233,12 @@ function FlowConduit({
       <mesh geometry={tubeGeom} castShadow>
         <meshStandardMaterial color={active ? '#172033' : '#334155'} roughness={0.55} metalness={0.58} />
       </mesh>
-      <mesh geometry={tubeGeom}>
-        <meshStandardMaterial
-          color={active ? color : '#334155'}
-          emissive={active ? color : '#000000'}
-          emissiveIntensity={active ? 0.6 : 0}
-          transparent
-          opacity={active ? 0.36 : 0.14}
-        />
-      </mesh>
+      <mesh geometry={sleeveGeom} material={energyMat} />
       <instancedMesh ref={instRef} args={[pulseGeom, undefined, count]}>
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={1.75}
+          emissiveIntensity={1.65}
           toneMapped={false}
         />
       </instancedMesh>
@@ -386,6 +398,8 @@ function MicrogridRig({
   const wallTex = useMemo(() => createBuildingWallTexture(), []);
   const groundTex = useMemo(() => createGroundDeckTexture(), []);
   const battTex = useMemo(() => createBatteryLouverTexture(), []);
+  const solarShimmerMat = useMemo(() => createSolarShimmerMaterial(), []);
+  const battAuraMat = useMemo(() => createBatteryAuraMaterial(), []);
 
   useEffect(() => {
     return () => {
@@ -396,8 +410,10 @@ function MicrogridRig({
       groundTex.dispose();
       battTex.map.dispose();
       battTex.bumpMap.dispose();
+      solarShimmerMat.dispose();
+      battAuraMat.dispose();
     };
-  }, [panelTex, wallTex, groundTex, battTex]);
+  }, [panelTex, wallTex, groundTex, battTex, solarShimmerMat, battAuraMat]);
 
   const hvacFan1Ref = useRef<THREE.Mesh | null>(null);
   const hvacFan2Ref = useRef<THREE.Mesh | null>(null);
@@ -406,8 +422,14 @@ function MicrogridRig({
   const beaconMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
 
   useFrame((state, delta) => {
-    if (reducedMotion) return;
     const t = state.clock.elapsedTime;
+    solarShimmerMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    solarShimmerMat.uniforms.uPvNorm.value = Math.max(0, Math.min(1.2, pvW / 320));
+    battAuraMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    battAuraMat.uniforms.uColor.value.set(degraded ? '#f43f5e' : batW > 1 ? '#10b981' : batW < -1 ? '#22d3ee' : '#64748b');
+    battAuraMat.uniforms.uDirection.value = degraded ? 2.5 : batW > 1 ? -1.0 : batW < -1 ? 1.0 : 0.0;
+    battAuraMat.uniforms.uStrength.value = degraded ? 0.85 : Math.abs(batW) > 1 ? 0.72 : 0.18;
+    if (reducedMotion) return;
     const hvacSpd = 1.2 + Math.min(7, loadW / 65);
     if (hvacFan1Ref.current) hvacFan1Ref.current.rotation.y += delta * hvacSpd;
     if (hvacFan2Ref.current) hvacFan2Ref.current.rotation.y -= delta * hvacSpd * 0.85;
@@ -623,6 +645,9 @@ function MicrogridRig({
                     emissiveIntensity={pvGlow}
                   />
                 </mesh>
+                <mesh position={[0, 0.036, 0]} rotation={[-Math.PI / 2, 0, 0]} material={solarShimmerMat}>
+                  <planeGeometry args={[0.71, 0.77]} />
+                </mesh>
               </group>
             ))
           )}
@@ -670,16 +695,21 @@ function MicrogridRig({
         </mesh>
 
         {[-0.93, 0.93].map((sx) => (
-          <mesh key={sx} position={[sx, 1.02, 0.64]}>
-            <boxGeometry args={[0.035, 1.56, 0.028]} />
-            <meshStandardMaterial
-              ref={sx < 0 ? pulseStripRef : undefined}
-              color={battStateColor}
-              emissive={battStateColor}
-              emissiveIntensity={Math.abs(batW) > 1 ? 1.1 : 0.22}
-              toneMapped={false}
-            />
-          </mesh>
+          <group key={sx} position={[sx, 1.02, 0.64]}>
+            <mesh>
+              <boxGeometry args={[0.035, 1.56, 0.028]} />
+              <meshStandardMaterial
+                ref={sx < 0 ? pulseStripRef : undefined}
+                color={battStateColor}
+                emissive={battStateColor}
+                emissiveIntensity={Math.abs(batW) > 1 ? 1.1 : 0.22}
+                toneMapped={false}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.02]} material={battAuraMat}>
+              <planeGeometry args={[0.16, 1.58]} />
+            </mesh>
+          </group>
         ))}
 
         <group position={[-0.5, 0.96, 0.66]}>
@@ -1148,6 +1178,18 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             reducedMotion={!!props.reducedMotion}
             onUserOrbit={props.onUserOrbit}
           />
+          {(props.enableBloom || props.enableVignette) && !props.reducedMotion && (
+            <WebGLErrorBoundary fallback={null}>
+              <EffectComposer multisampling={0}>
+                <Bloom
+                  mipmapBlur
+                  luminanceThreshold={1.15}
+                  intensity={props.dark ? 0.34 : 0.16}
+                />
+                <Vignette eskil={false} offset={0.28} darkness={props.dark ? 0.42 : 0.16} />
+              </EffectComposer>
+            </WebGLErrorBoundary>
+          )}
         </Canvas>
       </WebGLErrorBoundary>
     </div>

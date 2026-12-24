@@ -130,9 +130,21 @@ body,
   background-color: var(--ss-bg-base);
   color: var(--ss-text);
   font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
-  scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 .font-display {

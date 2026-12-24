@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import type { LucideIcon } from 'lucide-react';
 import { AnimatedNumber } from './AnimatedNumber';
 
@@ -101,20 +102,37 @@ export const SectionHeader: React.FC<{
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
-}> = ({ eyebrow, title, subtitle, right }) => (
-  <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
-    <div className="min-w-0">
-      {eyebrow && (
-        <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-amber-400 mb-0.5">
-          {eyebrow}
-        </div>
-      )}
-      <h1 className="text-lg font-display font-semibold tracking-tight">{title}</h1>
-      {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+}> = ({ eyebrow, title, subtitle, right }) => {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tween = gsap.fromTo(
+      el,
+      { y: 8, opacity: 0.4 },
+      { y: 0, opacity: 1, duration: 0.42, ease: 'power3.out', clearProps: 'transform,opacity' }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [title]);
+
+  return (
+    <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="min-w-0">
+        {eyebrow && (
+          <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-amber-400 mb-0.5">
+            {eyebrow}
+          </div>
+        )}
+        <h1 ref={titleRef} className="text-lg font-display font-semibold tracking-tight">{title}</h1>
+        {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+      </div>
+      {right && <div className="flex items-center gap-2 flex-wrap">{right}</div>}
     </div>
-    {right && <div className="flex items-center gap-2 flex-wrap">{right}</div>}
-  </div>
-);
+  );
+};
 
 export const SourceChip: React.FC<{ kind: SourceKind }> = ({ kind }) => {
   const styles: Record<SourceKind, { label: string; cls: string }> = {

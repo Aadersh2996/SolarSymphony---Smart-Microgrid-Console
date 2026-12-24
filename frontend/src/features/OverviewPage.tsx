@@ -55,6 +55,8 @@ interface Props {
   onStopRun: () => void;
   onNavigate: (p: NavPage) => void;
   onQuickLaunch: (scenario: string) => void;
+  enableBloom?: boolean;
+  enableVignette?: boolean;
 }
 
 const BEATS: { id: CameraPreset; label: string; title: string; detail: string; t: number }[] = [
@@ -94,6 +96,8 @@ export const OverviewPage: React.FC<Props> = ({
   onStopRun,
   onNavigate,
   onQuickLaunch,
+  enableBloom,
+  enableVignette,
 }) => {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [followScroll, setFollowScroll] = useState<boolean>(true);
@@ -397,6 +401,8 @@ export const OverviewPage: React.FC<Props> = ({
               followScroll={followScroll && !reducedMotion}
               onUserOrbit={() => setFollowScroll(false)}
               onQuickWeather={onQuickWeather}
+              enableBloom={enableBloom}
+              enableVignette={enableVignette}
             />
           </div>
 

@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { cursorBus, type CursorContextMode } from '../services/cursorBus';
+import { motionBus } from '../motion/MotionEngine';
 
 interface Props {
   dark: boolean;
   reducedMotion: boolean;
+  enableTrail?: boolean;
 }
 
 const INSPECT_META: Record<string, { label: string; colorLight: string; colorDark: string }> = {
@@ -18,10 +20,11 @@ const INSPECT_META: Record<string, { label: string; colorLight: string; colorDar
   loading: { label: 'SYNC', colorLight: '#d97706', colorDark: '#fbbf24' },
 };
 
-export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
+export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion, enableTrail = true }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const headRef = useRef<HTMLDivElement | null>(null);
   const auraRef = useRef<HTMLDivElement | null>(null);
+  const trailRefs = useRef<(HTMLDivElement | null)[]>([]);
   const outerArcRef = useRef<SVGGElement | null>(null);
   const innerArcRef = useRef<SVGGElement | null>(null);
   const pulseRef = useRef<HTMLDivElement | null>(null);
@@ -133,6 +136,12 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
     const yAura = gsap.quickTo(auraRef.current, 'y', { duration: 0.22, ease: 'power3.out' });
     const xPulse = gsap.quickTo(pulseRef.current, 'x', { duration: 0.02 });
     const yPulse = gsap.quickTo(pulseRef.current, 'y', { duration: 0.02 });
+    const trailX = trailRefs.current.map((el, i) =>
+      el && enableTrail ? gsap.quickTo(el, 'x', { duration: 0.14 + i * 0.055, ease: 'power2.out' }) : null
+    );
+    const trailY = trailRefs.current.map((el, i) =>
+      el && enableTrail ? gsap.quickTo(el, 'y', { duration: 0.14 + i * 0.055, ease: 'power2.out' }) : null
+    );
 
     spinOuterRef.current = outerArcRef.current
       ? gsap.to(outerArcRef.current, {
@@ -176,6 +185,9 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
       if (target.closest('input[type="range"]')) {
         return 'drag';
       }
+      if (target.closest('.recharts-wrapper')) {
+        return 'pointer';
+      }
       if (target.closest('button, a, select, [role="button"], label')) {
         return 'button';
       }
@@ -186,6 +198,15 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
       applyVisualMode(override ?? resolveDomMode(lastDomTargetRef.current));
     });
 
+    const unsubPulse = motionBus.subscribePulse(() => {
+      if (!pulseRef.current) return;
+      gsap.fromTo(
+        pulseRef.current,
+        { scale: 0.25, opacity: 0.72, rotation: 0 },
+        { scale: 2.15, opacity: 0, rotation: 48, duration: 0.5, ease: 'power2.out' }
+      );
+    });
+
     const onMove = (e: MouseEvent) => {
       if (rootRef.current) rootRef.current.style.opacity = '1';
       xHead(e.clientX);
@@ -194,6 +215,10 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
       yAura(e.clientY);
       xPulse(e.clientX);
       yPulse(e.clientY);
+      for (let i = 0; i < trailX.length; i++) {
+        trailX[i]?.(e.clientX);
+        trailY[i]?.(e.clientY);
+      }
 
       const target = e.target as HTMLElement | null;
       lastDomTargetRef.current = target;
@@ -234,6 +259,7 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
 
     return () => {
       unsubBus();
+      unsubPulse();
       spinOuterRef.current?.kill();
       spinInnerRef.current?.kill();
       window.removeEventListener('mousemove', onMove);
@@ -242,7 +268,7 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
       window.removeEventListener('mousedown', onDown);
       document.body.classList.remove('has-solar-cursor');
     };
-  }, [enabled]);
+  }, [enabled, enableTrail]);
 
   if (!enabled) return null;
 
@@ -255,6 +281,22 @@ export const SolarCursor: React.FC<Props> = ({ dark, reducedMotion }) => {
       style={{ opacity: 0, transition: 'opacity 0.18s ease' }}
       aria-hidden="true"
     >
+      {enableTrail &&
+        Array.from({ length: 5 }).map((_, i) => (
+          <div
+            key={`tr-${i}`}
+            ref={(el) => {
+              trailRefs.current[i] = el;
+            }}
+            className="fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 rounded-full will-change-transform"
+            style={{
+              width: Math.max(2, 5 - i * 0.7),
+              height: Math.max(2, 5 - i * 0.7),
+              backgroundColor: i % 2 === 0 ? (isDark ? '#22d3ee' : '#0284c7') : isDark ? '#fbbf24' : '#d97706',
+              opacity: Math.max(0.1, 0.42 - i * 0.075),
+            }}
+          />
+        ))}
       <div
         ref={pulseRef}
         className="fixed top-0 left-0 -translate-x-1/2 -translate-y-1/2 opacity-0 will-change-transform"

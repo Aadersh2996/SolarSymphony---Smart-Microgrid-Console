@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { createAtmosphericParticleMaterial } from './energyShaders';
 
 interface NatureProps {
   elevationDeg: number;
@@ -223,26 +224,32 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
   );
 
   const fireflyGeom = useMemo(() => {
-    const cnt = 95;
+    const cnt = 105;
     const pos = new Float32Array(cnt * 3);
+    const phase = new Float32Array(cnt);
     for (let i = 0; i < cnt; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       pos[i * 3] = side * (2.6 + ((i * 37) % 100) / 10);
       pos[i * 3 + 1] = 0.35 + ((i * 19) % 100) / 36;
       pos[i * 3 + 2] = -6 + ((i * 71) % 140) / 10;
+      phase[i] = (i * 0.618) * Math.PI * 2;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
     return g;
   }, []);
+
+  const fireflyMat = useMemo(() => createAtmosphericParticleMaterial(), []);
 
   useEffect(() => {
     return () => {
       roadTex.dispose();
       grassTex.dispose();
       fireflyGeom.dispose();
+      fireflyMat.dispose();
     };
-  }, [roadTex, grassTex, fireflyGeom]);
+  }, [roadTex, grassTex, fireflyGeom, fireflyMat]);
 
   const hills = useMemo(
     () => [
@@ -335,13 +342,10 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
       bee.rotation.y = -st.orbitPhase;
     }
 
-    if (fireflyRef.current && !reducedMotion) {
-      const arr = (fireflyRef.current.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
-      for (let i = 0; i < arr.length; i += 3) {
-        arr[i + 1] += Math.sin(t * 1.4 + i) * delta * 0.08;
-      }
-      fireflyRef.current.geometry.attributes.position.needsUpdate = true;
-    }
+    fireflyMat.uniforms.uTime.value = reducedMotion ? 0 : t;
+    fireflyMat.uniforms.uColor.value.set(nightT > 0.25 ? '#d9f99d' : '#fef9c3');
+    fireflyMat.uniforms.uSize.value = nightT > 0.25 ? 5.6 : 2.8;
+    fireflyMat.uniforms.uOpacity.value = nightT > 0.25 ? 0.92 : isStorm ? 0.0 : 0.42;
   });
 
   return (
@@ -538,16 +542,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
         </group>
       ))}
 
-      <points ref={fireflyRef} geometry={fireflyGeom}>
-        <pointsMaterial
-          color={nightT > 0.25 ? '#d9f99d' : '#fef9c3'}
-          size={nightT > 0.25 ? 0.14 : 0.06}
-          transparent
-          opacity={nightT > 0.25 ? 0.85 : isStorm ? 0.0 : 0.35}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-        />
-      </points>
+      <points ref={fireflyRef} geometry={fireflyGeom} material={fireflyMat} />
     </group>
   );
 };

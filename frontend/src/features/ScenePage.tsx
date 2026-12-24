@@ -11,6 +11,8 @@ interface Props {
   runId: string | null;
   env?: EnvironmentSettings;
   onQuickWeather?: (presetKey: string) => void;
+  enableBloom?: boolean;
+  enableVignette?: boolean;
 }
 
 const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<any> }[] = [
@@ -21,7 +23,7 @@ const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<
   { id: 'bus', preset: 'overview', label: 'Smart Bus', icon: Activity },
 ];
 
-export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather }) => {
+export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather, enableBloom, enableVignette }) => {
   const [node, setNode] = React.useState<string>('pv');
   const [preset, setPreset] = React.useState<CameraPreset>('overview');
 
@@ -116,6 +118,8 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, e
             env={env}
             cameraPreset={preset}
             onQuickWeather={onQuickWeather}
+            enableBloom={enableBloom}
+            enableVignette={enableVignette}
           />
         </div>
         <div className="xl:col-span-4 space-y-4">
