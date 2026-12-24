@@ -139,6 +139,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
   const [envDrawerOpen, setEnvDrawerOpen] = useState<boolean>(false);
   const [initProgress, setInitProgress] = useState<number>(0.15);
   const [apiReady, setApiReady] = useState<boolean>(false);
+  const [bootReplayKey, setBootReplayKey] = useState<number>(0);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
@@ -595,6 +596,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         reducedMotion={reducedMotion}
         initProgress={initProgress}
         apiReady={apiReady}
+        replayKey={bootReplayKey}
         onComplete={markBootDone}
       />
       <SolarCursor dark={dark} reducedMotion={reducedMotion} enableTrail={tierCfg.enableCursorTrail} />
@@ -639,7 +641,12 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         aria-label="Primary navigation"
       >
         <div className={`p-3.5 border-b border-slate-500/20 flex items-center ${compactNav ? 'lg:justify-center' : 'justify-between'}`}>
-          <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setBootReplayKey((k) => k + 1)}
+            title="Replay boot sequence"
+            className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-85 transition"
+          >
             <SolarBrandMark />
             <div className={compactNav ? 'lg:hidden min-w-0' : 'min-w-0'}>
               <div className="font-display font-bold tracking-tight text-[15px] leading-none truncate">
@@ -649,7 +656,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                 Microgrid Console
               </div>
             </div>
-          </div>
+          </button>
           <button
             className="lg:hidden p-1 rounded hover:bg-slate-500/15"
             onClick={() => setMobileOpen(false)}
