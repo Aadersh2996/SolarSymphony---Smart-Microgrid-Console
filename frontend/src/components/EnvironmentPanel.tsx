@@ -23,13 +23,14 @@ export const DEFAULT_ENV: EnvironmentSettings = {
   replayDelayMs: 60,
 };
 
-const WEATHER_PRESETS: { key: string; label: string; patch: Partial<EnvironmentSettings> }[] = [
-  { key: 'clear', label: 'Clear Sky', patch: { timeOfDay: '12:30', cloudCoveragePct: 5, cloudDensity: 0.25, windSpeedMs: 2.0, irradianceMode: 'auto' } },
-  { key: 'partly', label: 'Partly Cloudy', patch: { timeOfDay: '13:15', cloudCoveragePct: 45, cloudDensity: 0.55, windSpeedMs: 4.8, irradianceMode: 'auto' } },
-  { key: 'overcast', label: 'Overcast', patch: { timeOfDay: '11:30', cloudCoveragePct: 92, cloudDensity: 0.9, windSpeedMs: 6.5, irradianceMode: 'auto' } },
-  { key: 'sunrise', label: 'Sunrise', patch: { timeOfDay: '06:15', cloudCoveragePct: 22, cloudDensity: 0.4, windSpeedMs: 2.4, irradianceMode: 'auto' } },
-  { key: 'sunset', label: 'Sunset', patch: { timeOfDay: '17:50', cloudCoveragePct: 30, cloudDensity: 0.45, windSpeedMs: 3.2, irradianceMode: 'auto' } },
-  { key: 'night', label: 'Night', patch: { timeOfDay: '22:00', cloudCoveragePct: 18, cloudDensity: 0.5, windSpeedMs: 2.8, irradianceMode: 'auto' } },
+export const WEATHER_PRESETS: { key: string; label: string; patch: Partial<EnvironmentSettings> }[] = [
+  { key: 'clear', label: 'Clear Sky', patch: { timeOfDay: '12:30', cloudCoveragePct: 5, cloudDensity: 0.25, windSpeedMs: 2.0, ambientTempC: 29, irradianceMode: 'auto' } },
+  { key: 'partly', label: 'Partly Cloudy', patch: { timeOfDay: '13:15', cloudCoveragePct: 45, cloudDensity: 0.55, windSpeedMs: 4.8, ambientTempC: 27, irradianceMode: 'auto' } },
+  { key: 'overcast', label: 'Overcast', patch: { timeOfDay: '11:30', cloudCoveragePct: 90, cloudDensity: 0.80, windSpeedMs: 6.5, ambientTempC: 24, irradianceMode: 'auto' } },
+  { key: 'stormy', label: 'Stormy', patch: { timeOfDay: '14:00', cloudCoveragePct: 98, cloudDensity: 0.96, windSpeedMs: 14.0, ambientTempC: 21, irradianceMode: 'auto' } },
+  { key: 'sunrise', label: 'Sunrise', patch: { timeOfDay: '06:15', cloudCoveragePct: 22, cloudDensity: 0.4, windSpeedMs: 2.4, ambientTempC: 21, irradianceMode: 'auto' } },
+  { key: 'sunset', label: 'Sunset', patch: { timeOfDay: '17:50', cloudCoveragePct: 30, cloudDensity: 0.45, windSpeedMs: 3.2, ambientTempC: 25, irradianceMode: 'auto' } },
+  { key: 'night', label: 'Night', patch: { timeOfDay: '22:00', cloudCoveragePct: 18, cloudDensity: 0.5, windSpeedMs: 2.8, ambientTempC: 20, irradianceMode: 'auto' } },
 ];
 
 interface Props {
@@ -283,6 +284,22 @@ export const EnvironmentPanel: React.FC<Props> = ({
             onChange={(e) => set('initialSocPct', Number(e.target.value))}
             className="w-full accent-emerald-500 mt-1.5"
           />
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-mono uppercase text-slate-400">Demand Profile Preset</span>
+          <select
+            value={env.baseLoadW >= 320 ? 'commercial' : env.baseLoadW <= 120 ? 'light' : 'residential'}
+            onChange={(e) => {
+              const v = e.target.value;
+              set('baseLoadW', v === 'commercial' ? 360 : v === 'light' ? 95 : 180);
+            }}
+            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
+          >
+            <option value="light">Light Residential (~95 W base)</option>
+            <option value="residential">Dual-Peak Building (~180 W base)</option>
+            <option value="commercial">Commercial Office (~360 W base)</option>
+          </select>
         </label>
 
         <label className="space-y-1">

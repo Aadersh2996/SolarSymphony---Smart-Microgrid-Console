@@ -27,11 +27,22 @@ export interface SceneProps {
   scrollProgress?: number | null;
   followScroll?: boolean;
   onUserOrbit?: () => void;
+  onQuickWeather?: (presetKey: string) => void;
   compact?: boolean;
 }
 
+const QUICK_WEATHER = [
+  { key: 'clear', label: 'Clear' },
+  { key: 'partly', label: 'Partly' },
+  { key: 'overcast', label: 'Overcast' },
+  { key: 'stormy', label: 'Stormy' },
+  { key: 'sunrise', label: 'Sunrise' },
+  { key: 'sunset', label: 'Sunset' },
+  { key: 'night', label: 'Night' },
+];
+
 const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { pos: [7.6, 5.1, 8.6], target: [0.0, 1.0, -0.3] },
+  overview: { pos: [7.6, 2.85, 9.2], target: [-0.4, 2.45, -1.4] },
   solar: { pos: [-2.4, 4.9, 2.5], target: [-0.25, 2.35, -1.45] },
   battery: { pos: [-6.4, 2.8, 3.8], target: [-3.95, 0.95, 0.75] },
   grid: { pos: [7.2, 3.6, 4.6], target: [3.95, 1.45, 0.65] },
@@ -39,11 +50,11 @@ const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; targ
 };
 
 const SCROLL_KEYFRAMES: { t: number; pos: [number, number, number]; target: [number, number, number] }[] = [
-  { t: 0.0, pos: [8.2, 5.0, 9.2], target: [0.0, 1.05, -0.3] },
-  { t: 0.32, pos: [-2.2, 4.8, 2.6], target: [-0.25, 2.4, -1.45] },
-  { t: 0.64, pos: [-6.5, 2.7, 3.9], target: [-3.95, 0.95, 0.75] },
-  { t: 0.92, pos: [7.4, 3.7, 4.8], target: [3.9, 1.4, 0.6] },
-  { t: 1.0, pos: [6.8, 4.6, 8.0], target: [0.0, 1.0, -0.3] },
+  { t: 0.0, pos: [7.6, 2.85, 9.2], target: [-0.4, 2.45, -1.4] },
+  { t: 0.32, pos: [-2.2, 4.1, 2.9], target: [-0.25, 2.45, -1.45] },
+  { t: 0.64, pos: [-6.5, 2.65, 3.9], target: [-3.95, 1.0, 0.75] },
+  { t: 0.92, pos: [7.4, 3.2, 4.9], target: [3.9, 1.5, 0.6] },
+  { t: 1.0, pos: [7.3, 2.85, 8.8], target: [-0.4, 2.45, -1.4] },
 ];
 
 export function estimateSolarAngles(latDeg: number, lonDeg: number, hhmm: string): { elev: number; az: number } {
@@ -828,7 +839,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
 
   return (
     <div className="relative w-full h-full min-h-[360px] rounded-xl border border-slate-300/60 dark:border-slate-700/60 overflow-hidden shadow-lg bg-slate-900">
-      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap">
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 flex-wrap max-w-[78%]">
         <span className="px-2.5 py-1 rounded-full bg-white/80 dark:bg-slate-950/70 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-[10px] font-mono uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
           <span className={`w-1.5 h-1.5 rounded-full ${usePreview ? 'bg-amber-500' : 'bg-emerald-500'}`} />
           {usePreview ? 'Visual Preview · Env Controls' : '3D Telemetry · Simulated Plant'}
@@ -836,6 +847,19 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
         <span className="hidden sm:inline-block px-2 py-1 rounded-full bg-white/75 dark:bg-slate-950/65 backdrop-blur-md border border-slate-300/50 dark:border-slate-700/50 text-[10px] font-mono text-slate-700 dark:text-slate-300">
           Sun {elevDeg.toFixed(0)}° · Cloud {cloudCov.toFixed(0)}% · Wind {windSpd.toFixed(1)} m/s
         </span>
+        {props.onQuickWeather && (
+          <div className="flex items-center gap-1 flex-wrap mt-0.5">
+            {QUICK_WEATHER.map((w) => (
+              <button
+                key={w.key}
+                onClick={() => props.onQuickWeather?.(w.key)}
+                className="px-2 py-0.5 rounded-full bg-white/75 dark:bg-slate-950/65 hover:bg-amber-500 hover:text-slate-950 dark:hover:bg-amber-400 dark:hover:text-slate-950 backdrop-blur-md border border-slate-300/55 dark:border-slate-700/55 text-[9px] font-mono uppercase font-semibold text-slate-800 dark:text-slate-200 transition"
+              >
+                {w.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
@@ -896,7 +920,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
       <WebGLErrorBoundary fallback={<MicrogridSchematic2D {...props} />}>
         <Canvas
           shadows
-          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 38, near: 0.2, far: 120 }}
+          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 44, near: 0.2, far: 120 }}
           dpr={[1, 1.75]}
           gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.04 }}
           style={{ width: '100%', height: '100%' }}

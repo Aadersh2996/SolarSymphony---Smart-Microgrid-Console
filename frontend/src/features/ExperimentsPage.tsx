@@ -10,7 +10,16 @@ import {
   Legend,
 } from 'recharts';
 import { api } from '../services/api';
-import { EmptyState } from '../components/UI';
+import { ChartFrame, EmptyState } from '../components/UI';
+
+type MetricKey = 'rampExc' | 'throughput' | 'violations' | 'worstRamp';
+
+const METRIC_META: Record<MetricKey, { label: string; unit: string; color: string }> = {
+  rampExc: { label: 'Cumulative Ramp Exceedance', unit: 'W', color: '#0891b2' },
+  throughput: { label: 'Battery Throughput', unit: 'Wh', color: '#10b981' },
+  violations: { label: 'Ramp Violations / Day', unit: 'count', color: '#f59e0b' },
+  worstRamp: { label: 'Worst Single-Step Ramp', unit: 'W/min', color: '#f43f5e' },
+};
 
 interface Props {
   dark: boolean;
@@ -18,6 +27,7 @@ interface Props {
 
 export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
   const [data, setData] = useState<{ summary: any; daily_rows: any[]; figures: string[] } | null>(null);
+  const [selectedMetric, setSelectedMetric] = useState<MetricKey>('rampExc');
 
   useEffect(() => {
     api.experiments().then(setData).catch(() => setData(null));
@@ -39,53 +49,74 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
     rampExc: v.mean_cum_ramp_exc_w,
     throughput: v.mean_throughput_wh,
     violations: v.mean_ramp_violations,
+    worstRamp: v.mean_worst_ramp_w,
   }));
+  const mm = METRIC_META[selectedMetric];
 
   const ablations = summary.ablations || {};
   const agents = summary.agent_coordination_comparison || {};
 
   return (
     <div className="space-y-5">
-      <div className="panel p-4">
-        <h1 className="text-lg font-semibold">Experiments &amp; Paired Controller Evaluation</h1>
-        <p className="text-xs text-slate-400">
-          Identical-trace comparisons across locked_test days (initial SOC 50%, 500 Wh / 400 W / 0.95 directional efficiencies, 100 W/min ramp assumption).
-        </p>
+      <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold">Experiments &amp; Paired Controller Evaluation</h1>
+          <p className="text-xs text-slate-400">
+            NIST NZERTF Y2 locked_test (14 days, Dec 2015–Feb 2016) · 500 Wh / ±400 W / η=0.95 dir · 100 W/min ramp · Initial SOC 50%
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-mono">
+          <span className="text-slate-400">Compare Metric:</span>
+          <select
+            value={selectedMetric}
+            onChange={(e) => setSelectedMetric(e.target.value as MetricKey)}
+            className="px-2.5 py-1.5 rounded-md border border-slate-400/40 bg-white dark:bg-slate-900 font-mono text-xs"
+          >
+            <option value="rampExc">Cum. Ramp Exceedance (W)</option>
+            <option value="worstRamp">Worst Single-Step Ramp (W/min)</option>
+            <option value="violations">Ramp Violations / Day</option>
+            <option value="throughput">Battery Throughput (Wh)</option>
+          </select>
+        </label>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="panel p-4">
-          <h2 className="text-sm font-semibold mb-1">Mean Daily Cumulative Ramp Exceedance (W)</h2>
-          <p className="text-[11px] text-slate-400 mb-2">Source: NIST NZERTF Y2 locked_test (14 days, Dec 2015–Feb 2016) · Lower is better</p>
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: 'Exceedance (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
-                <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-                <Bar dataKey="rampExc" name="Cum. Ramp Exceedance (W)" fill="#0891b2" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <ChartFrame
+          title={`Controller Comparison — ${mm.label} (${mm.unit})`}
+          subtitle="Identical-trace replay · NIST NZERTF Y2 locked_test (14 days, 500 Wh, ±400 W, η=0.95)"
+          source="14-Day Replay"
+          runStatus="LOCKED TEST"
+          height={255}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
+              <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: mm.unit, angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+              <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
+              <Bar dataKey={selectedMetric} name={`${mm.label} (${mm.unit})`} fill={mm.color} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartFrame>
 
-        <div className="panel p-4">
-          <h2 className="text-sm font-semibold mb-1">Mean Daily Battery Throughput (Wh)</h2>
-          <p className="text-[11px] text-slate-400 mb-2">Source: NIST NZERTF Y2 locked_test (14 days, 500 Wh / ±400 W / η=0.95)</p>
-          <div className="h-[250px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-                <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
-                <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
-                <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-                <Legend wrapperStyle={{ fontSize: 10 }} />
-                <Bar dataKey="throughput" name="Throughput (Wh)" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+        <ChartFrame
+          title="Mean Daily Battery Throughput (Wh)"
+          subtitle="Wear proxy alongside ramp smoothness · NIST NZERTF Y2 locked_test (14 days)"
+          source="14-Day Replay"
+          runStatus="LOCKED TEST"
+          height={255}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={barData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
+              <XAxis dataKey="controller" tick={{ fontSize: 9 }} stroke="#64748b" label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={58} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+              <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
+              <Legend wrapperStyle={{ fontSize: 10 }} />
+              <Bar dataKey="throughput" name="Throughput (Wh)" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartFrame>
       </div>
 
       <div className="panel p-4 overflow-x-auto">

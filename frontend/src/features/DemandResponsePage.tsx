@@ -9,7 +9,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { EmptyState } from '../components/UI';
+import { ChartFrame, EmptyState } from '../components/UI';
 import type { StepRow } from '../services/types';
 
 interface Props {
@@ -49,6 +49,7 @@ export const DemandResponsePage: React.FC<Props> = ({
     deferred: r.deferred_tasks ? 15 : 0,
   }));
   const hasAnySignal = data.some((d) => d.deficitW > 0 || d.flexW > 0 || d.deferred > 0);
+  const ttStyle = { backgroundColor: dark ? '#0d141f' : '#ffffff', borderColor: dark ? '#334155' : '#cbd5e1', fontSize: 11 };
 
   return (
     <div className="space-y-5">
@@ -59,7 +60,7 @@ export const DemandResponsePage: React.FC<Props> = ({
               No DR tasks or forecast deficits in run <span className="font-mono">{activeRunId}</span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              This run was executed with flexible-load scheduling disabled (`enable_dr=false`) or without a binding grid import cap, so both series are flat at 0 W. Load a real DR scenario below:
+              Load a real DR scenario below to inspect flexible task shifting and deadline scheduling:
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -75,51 +76,35 @@ export const DemandResponsePage: React.FC<Props> = ({
           </div>
         </div>
       )}
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 font-mono">
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Tasks Completed</div>
-          <div className="text-lg font-semibold tabular-nums">
-            {dr ? `${dr.completed_count} / ${dr.task_count}` : '0 / 0'}
-          </div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Deadline Misses</div>
-          <div className="text-lg font-semibold tabular-nums">{dr?.missed_deadline_count ?? 0}</div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Energy Shifted</div>
-          <div className="text-lg font-semibold tabular-nums">{dr?.shifted_energy_wh?.toFixed(1) ?? '0.0'} Wh</div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Mean Start Delay</div>
-          <div className="text-lg font-semibold tabular-nums">{dr?.mean_start_delay_min?.toFixed(1) ?? '0.0'} min</div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Unserved Crit. Load</div>
-          <div className="text-lg font-semibold tabular-nums">{metrics?.critical_interrupted_wh?.toFixed(2) ?? '0.00'} Wh</div>
-        </div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Tasks Completed</div><div className="text-lg font-semibold tabular-nums">{dr ? `${dr.completed_count} / ${dr.task_count}` : '0 / 0'}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Deadline Misses</div><div className="text-lg font-semibold tabular-nums">{dr?.missed_deadline_count ?? 0}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Energy Shifted</div><div className="text-lg font-semibold tabular-nums">{dr?.shifted_energy_wh?.toFixed(1) ?? '0.0'} Wh</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Mean Start Delay</div><div className="text-lg font-semibold tabular-nums">{dr?.mean_start_delay_min?.toFixed(1) ?? '0.0'} min</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Unserved Crit. Load</div><div className="text-lg font-semibold tabular-nums">{metrics?.critical_interrupted_wh?.toFixed(2) ?? '0.00'} Wh</div></div>
       </div>
 
-      <div className="panel p-4">
-        <h2 className="text-sm font-semibold mb-2">Projected Deficit &amp; Flexible-Load Service Timeline</h2>
-        <p className="text-[11px] text-slate-400 mb-3">
-          Illustrative tasks (e.g., 30 W / 60 Wh water pump) are explicitly labelled illustrative — not measured appliance telemetry.
-        </p>
-        <div className="h-[260px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-              <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" />
-              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" unit="W" width={54} domain={[0, hasAnySignal ? 'auto' : 50]} />
-              <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Area type="monotone" dataKey="deficitW" name="Projected Deficit Peak (W)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.18} isAnimationActive={false} />
-              <Area type="stepAfter" dataKey="flexW" name="Active Flexible Load (W)" stroke="#10b981" fill="#10b981" fillOpacity={0.3} isAnimationActive={false} />
-              <Area type="stepAfter" dataKey="deferred" name="Task Deferred (flag)" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.22} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <ChartFrame
+        title="Projected Deficit & Flexible-Load Service Timeline"
+        subtitle="Illustrative tasks (e.g., 30 W / 60 Wh pump) are explicitly labelled illustrative — not measured appliance telemetry."
+        source="Illustrative DR Scheduler"
+        runStatus={activeRunId ? 'LOADED' : 'IDLE'}
+        height={280}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
+            <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+            <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={54} domain={[0, hasAnySignal ? 'auto' : 50]} label={{ value: 'Power (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+            <Tooltip contentStyle={ttStyle} />
+            <Legend wrapperStyle={{ fontSize: 10 }} />
+            <Area type="monotone" dataKey="deficitW" name="Projected Deficit Peak (W)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.18} isAnimationActive={false} />
+            <Area type="stepAfter" dataKey="flexW" name="Active Flexible Load (W)" stroke="#10b981" fill="#10b981" fillOpacity={0.3} isAnimationActive={false} />
+            <Area type="stepAfter" dataKey="deferred" name="Task Deferred (flag)" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.22} isAnimationActive={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </ChartFrame>
 
       {dr?.tasks?.length > 0 && (
         <div className="panel p-4 overflow-x-auto">

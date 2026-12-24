@@ -9,7 +9,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { EmptyState } from '../components/UI';
+import { ChartFrame, EmptyState } from '../components/UI';
 import type { StepRow } from '../services/types';
 
 interface Props {
@@ -55,6 +55,7 @@ export const FaultsPage: React.FC<Props> = ({
   }));
   const faultEvents = events?.fault_events || [];
   const hasAnyFault = chartData.some((d) => d.degraded > 0 || d.faultFlag > 0);
+  const ttStyle = { backgroundColor: dark ? '#0d141f' : '#ffffff', borderColor: dark ? '#334155' : '#cbd5e1', fontSize: 11 };
 
   return (
     <div className="space-y-5">
@@ -65,7 +66,7 @@ export const FaultsPage: React.FC<Props> = ({
               All sensor checks nominal in run <span className="font-mono">{activeRunId}</span>
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              Zero faults or degraded steps occurred in this trace (healthy clean baseline). Switch to a real fault-injection run to inspect detection, fallback, and hysteresis recovery:
+              Zero faults or degraded steps occurred in this clean run. Switch to a fault-injection run below:
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -81,57 +82,35 @@ export const FaultsPage: React.FC<Props> = ({
           </div>
         </div>
       )}
+
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3 font-mono">
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Degraded Steps</div>
-          <div className="text-lg font-semibold tabular-nums">{metrics?.degraded_steps ?? 0}</div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Fallback Steps</div>
-          <div className="text-lg font-semibold tabular-nums">{metrics?.fallback_steps ?? 0}</div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Detection Rate</div>
-          <div className="text-lg font-semibold tabular-nums">
-            {fd?.detection_rate != null ? `${(fd.detection_rate * 100).toFixed(1)}%` : 'N/A'}
-          </div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">False Alarm Rate</div>
-          <div className="text-lg font-semibold tabular-nums">
-            {fd?.false_alarm_rate != null ? `${(fd.false_alarm_rate * 100).toFixed(2)}%` : 'N/A'}
-          </div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Cloud False Alarms</div>
-          <div className="text-lg font-semibold tabular-nums">
-            {fd?.genuine_change_false_alarm_rate != null ? `${(fd.genuine_change_false_alarm_rate * 100).toFixed(2)}%` : 'N/A'}
-          </div>
-        </div>
-        <div className="panel p-3">
-          <div className="text-[10px] uppercase text-slate-400">Mean Recovery</div>
-          <div className="text-lg font-semibold tabular-nums">
-            {fd?.mean_recovery_time_steps != null ? `${fd.mean_recovery_time_steps} min` : '—'}
-          </div>
-        </div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Degraded Steps</div><div className="text-lg font-semibold tabular-nums">{metrics?.degraded_steps ?? 0}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Fallback Steps</div><div className="text-lg font-semibold tabular-nums">{metrics?.fallback_steps ?? 0}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Detection Rate</div><div className="text-lg font-semibold tabular-nums">{fd?.detection_rate != null ? `${(fd.detection_rate * 100).toFixed(1)}%` : 'N/A'}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">False Alarm Rate</div><div className="text-lg font-semibold tabular-nums">{fd?.false_alarm_rate != null ? `${(fd.false_alarm_rate * 100).toFixed(2)}%` : 'N/A'}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Cloud False Alarms</div><div className="text-lg font-semibold tabular-nums">{fd?.genuine_change_false_alarm_rate != null ? `${(fd.genuine_change_false_alarm_rate * 100).toFixed(2)}%` : 'N/A'}</div></div>
+        <div className="panel p-3"><div className="text-[10px] uppercase text-slate-400">Mean Recovery</div><div className="text-lg font-semibold tabular-nums">{fd?.mean_recovery_time_steps != null ? `${fd.mean_recovery_time_steps} min` : '—'}</div></div>
       </div>
 
-      <div className="panel p-4">
-        <h2 className="text-sm font-semibold mb-2">Degraded Mode, Fault Flags &amp; Hysteresis Recovery Timeline</h2>
-        <div className="h-[240px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
-              <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" />
-              <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={40} domain={[0, 1.2]} ticks={[0, 1]} />
-              <Tooltip contentStyle={{ backgroundColor: dark ? '#0d141f' : '#ffffff', fontSize: 11 }} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Area type="stepAfter" dataKey="degraded" name="Degraded Mode (0/1)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.25} isAnimationActive={false} />
-              <Area type="stepAfter" dataKey="faultFlag" name="Active Flag (0/1)" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.25} isAnimationActive={false} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
+      <ChartFrame
+        title="Degraded Mode, Fault Flags & Hysteresis Recovery Timeline"
+        subtitle={`Run: ${activeRunId ?? 'none'} · Binary state indicators (0 = nominal, 1 = active)`}
+        source="Fault Quality Monitor"
+        runStatus={hasAnyFault ? 'FLAGS ACTIVE' : 'NOMINAL'}
+        height={265}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke={dark ? '#1e293b' : '#cbd5e1'} />
+            <XAxis dataKey="step" tick={{ fontSize: 10 }} stroke="#64748b" label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: '#64748b' }} />
+            <YAxis tick={{ fontSize: 10 }} stroke="#64748b" width={46} domain={[0, 1.2]} ticks={[0, 1]} label={{ value: 'State (0/1)', angle: -90, position: 'insideLeft', fontSize: 10, fill: '#64748b' }} />
+            <Tooltip contentStyle={ttStyle} />
+            <Legend wrapperStyle={{ fontSize: 10 }} />
+            <Area type="stepAfter" dataKey="degraded" name="Degraded Mode (0/1)" stroke="#f43f5e" fill="#f43f5e" fillOpacity={0.25} isAnimationActive={false} />
+            <Area type="stepAfter" dataKey="faultFlag" name="Active Flag (0/1)" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.25} isAnimationActive={false} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </ChartFrame>
 
       <div className="panel p-4 overflow-x-auto">
         <h2 className="text-sm font-semibold mb-2">State Transition Event Log ({faultEvents.length} events)</h2>

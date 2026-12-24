@@ -45,6 +45,7 @@ interface Props {
   launching: boolean;
   onChangeEnv: (next: EnvironmentSettings) => void;
   onApplyEnvRun: () => void;
+  onQuickWeather: (presetKey: string) => void;
   onResetEnv: () => void;
   onPauseRun: () => void;
   onResumeRun: () => void;
@@ -75,6 +76,7 @@ export const OverviewPage: React.FC<Props> = ({
   launching,
   onChangeEnv,
   onApplyEnvRun,
+  onQuickWeather,
   onResetEnv,
   onPauseRun,
   onResumeRun,
@@ -277,6 +279,7 @@ export const OverviewPage: React.FC<Props> = ({
               scrollProgress={followScroll && !reducedMotion ? scrollProgress : null}
               followScroll={followScroll && !reducedMotion}
               onUserOrbit={() => setFollowScroll(false)}
+              onQuickWeather={onQuickWeather}
             />
           </div>
 
@@ -387,7 +390,7 @@ export const OverviewPage: React.FC<Props> = ({
         onStop={onStopRun}
       />
 
-      <ParametersPanel activeRun={activeRun} step={step} manifest={manifest} />
+      <ParametersPanel activeRun={activeRun} step={step} manifest={manifest} metrics={metrics} />
     </div>
   );
 };

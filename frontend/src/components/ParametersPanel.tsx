@@ -14,13 +14,14 @@ interface Props {
   activeRun: RunSummary | null;
   step: StepRow | null;
   manifest: any;
+  metrics?: any;
 }
 
 function fmt(val: number | null | undefined, digits = 1): string {
   return val == null || !Number.isFinite(val) ? 'Unavailable' : val.toFixed(digits);
 }
 
-export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest }) => {
+export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, metrics }) => {
   const pc = manifest?.plant_config;
   const tm = manifest?.trace_meta;
   const isReplay = activeRun?.mode === 'replay';
@@ -50,7 +51,8 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest }) 
     { name: 'Battery SOC / Energy', value: step ? `${(step.soc_after * 100).toFixed(1)}% · ${step.battery_wh_after.toFixed(1)}` : 'Unavailable', unit: '% / Wh', source: step ? 'calculated' : 'unavailable' },
     { name: 'Grid Exchange (+Import)', value: fmt(step?.grid_w, 2), unit: 'W', source: step ? 'calculated' : 'unavailable' },
     { name: 'Grid Ramp Change', value: fmt(step?.grid_ramp_w, 2), unit: 'W/min', source: step ? 'calculated' : 'unavailable' },
-    { name: 'Curtailed / Unserved', value: step ? `${step.curtailment_w.toFixed(2)} / ${step.unserved_load_w.toFixed(2)}` : 'Unavailable', unit: 'W', source: step ? 'calculated' : 'unavailable' },
+    { name: 'Curtailed / Unserved (Inst.)', value: step ? `${step.curtailment_w.toFixed(2)} / ${step.unserved_load_w.toFixed(2)}` : 'Unavailable', unit: 'W', source: step ? 'calculated' : 'unavailable' },
+    { name: 'Curtailed / Unserved (Run)', value: metrics ? `${Number(metrics.curtailment_wh ?? 0).toFixed(2)} / ${Number(metrics.unserved_demand_wh ?? 0).toFixed(2)}` : 'Unavailable', unit: 'Wh', source: metrics ? 'calculated' : 'unavailable' },
     { name: 'PV Forecast h+1 (90% CI)', value: step ? `${step.pv_fc_h1_w.toFixed(1)} [${step.pv_fc_h1_lo_w.toFixed(1)}, ${step.pv_fc_h1_hi_w.toFixed(1)}]` : 'Unavailable', unit: 'W', source: step ? 'forecast' : 'unavailable' },
     { name: 'Load Forecast h+1 (90% CI)', value: step ? `${step.load_fc_h1_w.toFixed(1)} [${step.load_fc_h1_lo_w.toFixed(1)}, ${step.load_fc_h1_hi_w.toFixed(1)}]` : 'Unavailable', unit: 'W', source: step ? 'forecast' : 'unavailable' },
     { name: 'Fault / Quality Status', value: step ? (step.degraded_mode ? `DEGRADED (${step.fault_flags || 'check'})` : step.quality) : 'Unavailable', unit: 'state', source: step ? 'calculated' : 'unavailable' },

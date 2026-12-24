@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   LayoutDashboard,
   Box,
@@ -15,6 +16,7 @@ import {
   Sparkles,
   Menu,
   X,
+  CloudSun,
 } from 'lucide-react';
 import { api } from '../services/api';
 import type {
@@ -27,8 +29,9 @@ import type {
   ScenarioSpec,
   StepRow,
 } from '../services/types';
-import { DEFAULT_ENV } from '../components/EnvironmentPanel';
+import { DEFAULT_ENV, EnvironmentPanel, WEATHER_PRESETS } from '../components/EnvironmentPanel';
 import { ModeBadge, StreamPill } from '../components/UI';
+import { SolarCursor } from '../components/SolarCursor';
 import { OverviewPage } from '../features/OverviewPage';
 import { ScenePage } from '../features/ScenePage';
 import { ForecastPage } from '../features/ForecastPage';
@@ -58,6 +61,7 @@ export const App: React.FC = () => {
   const [dark, setDark] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [envDrawerOpen, setEnvDrawerOpen] = useState<boolean>(false);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [connected, setConnected] = useState<boolean>(false);
@@ -81,14 +85,38 @@ export const App: React.FC = () => {
   const [livePaused, setLivePaused] = useState<boolean>(false);
   const [wsState, setWsState] = useState<'idle' | 'open' | 'reconnecting' | 'closed'>('idle');
   const wsRef = useRef<WebSocket | null>(null);
+  const reconnectTimerRef = useRef<number | null>(null);
+  const reconnectAttemptsRef = useRef<number>(0);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
   }, [dark]);
 
   useEffect(() => {
+    if (reducedMotion || !mainRef.current) return;
+    gsap.fromTo(
+      mainRef.current,
+      { y: 12, opacity: 0.72 },
+      { y: 0, opacity: 1, duration: 0.36, ease: 'power2.out', clearProps: 'transform,opacity' }
+    );
+  }, [page, reducedMotion]);
+
+  useEffect(() => {
+    if (envDrawerOpen && drawerRef.current && !reducedMotion) {
+      gsap.fromTo(
+        drawerRef.current,
+        { x: 40, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.28, ease: 'power3.out' }
+      );
+    }
+  }, [envDrawerOpen, reducedMotion]);
+
+  useEffect(() => {
     return () => {
       if (wsRef.current) wsRef.current.close();
+      if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
     };
   }, []);
 
@@ -169,25 +197,36 @@ export const App: React.FC = () => {
     return () => clearInterval(t);
   }, [playing, speed, steps.length, liveStatus]);
 
-  const openRunStream = useCallback((runId: string) => {
+  const openRunStream = useCallback((runId: string, resetList = true) => {
     if (wsRef.current) {
       wsRef.current.close();
       wsRef.current = null;
     }
+    if (reconnectTimerRef.current) {
+      window.clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = `${proto}://127.0.0.1:8000/runs/${encodeURIComponent(runId)}/ws`;
     setWsState('reconnecting');
-    setSteps([]);
-    setCurrentStepIdx(0);
+    if (resetList) {
+      reconnectAttemptsRef.current = 0;
+      setSteps([]);
+      setCurrentStepIdx(0);
+      setMetrics(null);
+      setEvents(null);
+    }
     setLiveStatus('running');
     setLivePaused(false);
-    setMetrics(null);
-    setEvents(null);
 
+    let terminal = false;
     try {
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
-      ws.onopen = () => setWsState('open');
+      ws.onopen = () => {
+        reconnectAttemptsRef.current = 0;
+        setWsState('open');
+      };
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data);
@@ -202,6 +241,7 @@ export const App: React.FC = () => {
             });
           }
           if (msg.status === 'completed' || msg.status === 'stopped' || msg.status === 'failed') {
+            terminal = true;
             setLiveStatus(msg.status);
             setWsState('closed');
             ws.close();
@@ -210,11 +250,34 @@ export const App: React.FC = () => {
         } catch {
         }
       };
-      ws.onerror = () => {
-        setWsState('closed');
+      const scheduleReconnect = () => {
+        if (terminal || reconnectAttemptsRef.current >= 6) {
+          setWsState('closed');
+          return;
+        }
+        const delayMs = Math.min(8000, 1000 * 2 ** reconnectAttemptsRef.current);
+        reconnectAttemptsRef.current += 1;
+        setWsState('reconnecting');
+        reconnectTimerRef.current = window.setTimeout(() => {
+          api
+            .runDetail(runId)
+            .then((det) => {
+              if (det.status === 'running') {
+                openRunStream(runId, false);
+              } else {
+                setLiveStatus(det.status);
+                setWsState('closed');
+                loadRunData(runId);
+              }
+            })
+            .catch(() => {
+              scheduleReconnect();
+            });
+        }, delayMs);
       };
+      ws.onerror = () => scheduleReconnect();
       ws.onclose = () => {
-        setWsState((prev) => (prev === 'open' ? 'closed' : prev));
+        if (!terminal) scheduleReconnect();
       };
     } catch {
       setWsState('closed');
@@ -234,7 +297,7 @@ export const App: React.FC = () => {
       setActiveRunId(rid);
       await refreshMeta();
       if (streamLive && (payload.replay_delay_ms ?? env.replayDelayMs) > 0) {
-        openRunStream(rid);
+        openRunStream(rid, true);
       } else {
         for (let i = 0; i < 120; i++) {
           await new Promise((r) => setTimeout(r, 250));
@@ -245,6 +308,7 @@ export const App: React.FC = () => {
         await refreshMeta();
         await loadRunData(rid);
       }
+      setEnvDrawerOpen(false);
       setPage('overview');
     } catch (e: any) {
       setBannerError(e?.message || 'Run launch failed');
@@ -284,6 +348,12 @@ export const App: React.FC = () => {
       },
       env.replayDelayMs > 0
     );
+  };
+
+  const handleQuickWeather = (presetKey: string) => {
+    const p = WEATHER_PRESETS.find((w) => w.key === presetKey);
+    if (!p) return;
+    setEnv((prev) => ({ ...prev, ...p.patch, visualPreview: true }));
   };
 
   const handlePause = async () => {
@@ -338,22 +408,34 @@ export const App: React.FC = () => {
 
   return (
     <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
-      <div className="app-canvas-bg" aria-hidden="true" />
+      <SolarCursor dark={dark} reducedMotion={reducedMotion} />
+
+      <div
+        className="app-bg-layer"
+        style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 1 : 0 }}
+        aria-hidden="true"
+      />
+      <div
+        className="app-bg-layer"
+        style={{ backgroundImage: "url('/bg-light.jpg')", opacity: dark ? 0 : 1 }}
+        aria-hidden="true"
+      />
+      <div className="app-bg-scrim" aria-hidden="true" />
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-56 sidebar-glass flex flex-col transition-transform lg:relative lg:z-20 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 sidebar-glass flex flex-col transition-transform lg:relative lg:z-20 lg:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Primary navigation"
       >
-        <div className="p-4 border-b border-slate-500/20 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-500/25 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span className="font-bold tracking-tight text-sm">SolarSymphony</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm" />
+              <span className="font-bold tracking-tight text-base">SolarSymphony</span>
             </div>
-            <div className="text-[9px] font-mono text-slate-400 mt-0.5 uppercase tracking-wider">
-              Microgrid Operations
+            <div className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 uppercase">
+              Smart Microgrid Console
             </div>
           </div>
           <button
@@ -365,7 +447,7 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -375,8 +457,8 @@ export const App: React.FC = () => {
               }}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
                 page === id
-                  ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/35'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-500/10 border border-transparent'
+                  ? 'bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-500/45 shadow-sm backdrop-blur-sm'
+                  : 'text-slate-900 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-slate-800/45 border border-transparent'
               }`}
               aria-current={page === id ? 'page' : undefined}
             >
@@ -386,16 +468,16 @@ export const App: React.FC = () => {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-500/20 text-[10px] font-mono text-slate-500 dark:text-slate-400 space-y-1">
-          <div>B&gt;0 Discharge · G&gt;0 Import</div>
-          <div>500 Wh · ±400 W · η=0.95/dir</div>
-          <div className="text-amber-700 dark:text-amber-400 font-semibold">ESP32: Offline (Not Validated)</div>
+        <div className="p-3 border-t border-slate-500/25 bg-white/35 dark:bg-slate-950/35 text-[10px] font-mono text-slate-800 dark:text-slate-200 space-y-1">
+          <div>SIGN: B&gt;0 Discharge · G&gt;0 Import</div>
+          <div>RIG: 500 Wh · ±400 W · η=0.95/dir</div>
+          <div className="text-amber-900 dark:text-amber-300 font-semibold">ESP32 HIL: Offline (Not Validated)</div>
         </div>
       </aside>
 
       <div className="relative z-10 flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-14 px-4 header-glass flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-30 h-14 px-4 header-glass flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               className="lg:hidden p-1.5 rounded border border-slate-500/30"
               onClick={() => setMobileOpen(true)}
@@ -410,10 +492,11 @@ export const App: React.FC = () => {
                 value={activeRunId || ''}
                 onChange={(e) => {
                   if (wsRef.current) wsRef.current.close();
+                  if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
                   setWsState('idle');
                   setActiveRunId(e.target.value);
                 }}
-                className="hidden sm:block max-w-[260px] px-2.5 py-1 rounded-md border border-slate-400/35 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 text-[11px] font-mono truncate focus:ring-1 focus:ring-cyan-400"
+                className="hidden sm:block max-w-[240px] px-2.5 py-1 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 text-[11px] font-mono truncate focus:ring-1 focus:ring-cyan-400"
                 aria-label="Select simulation run"
               >
                 {(() => {
@@ -443,23 +526,36 @@ export const App: React.FC = () => {
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setEnvDrawerOpen((o) => !o)}
+              className={`px-2.5 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
+                envDrawerOpen
+                  ? 'border-amber-500/60 bg-amber-500/25 text-amber-900 dark:text-amber-300 font-semibold'
+                  : 'border-amber-500/40 bg-white/45 dark:bg-slate-900/45 text-amber-900 dark:text-amber-300 hover:bg-amber-500/20'
+              }`}
+              title="Open Environment & Weather Controls"
+              aria-label="Open Environment Controls"
+            >
+              <CloudSun className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Env &amp; Weather</span>
+            </button>
             <button
               onClick={() => setReducedMotion((m) => !m)}
               className={`px-2 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1 transition ${
                 reducedMotion
-                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
-                  : 'border-slate-400/35 bg-white/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-500/10'
+                  ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-800 dark:text-cyan-300'
+                  : 'border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60'
               }`}
               title="Toggle reduced motion"
               aria-label="Toggle reduced motion"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">{reducedMotion ? 'Motion Off' : 'Motion On'}</span>
+              <span className="hidden lg:inline">{reducedMotion ? 'Motion Off' : 'Motion On'}</span>
             </button>
             <button
               onClick={() => setDark((d) => !d)}
-              className="p-1.5 rounded-md border border-slate-400/35 bg-white/60 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 hover:bg-slate-500/10 transition"
+              className="p-1.5 rounded-md border border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition"
               title="Toggle dark/light theme"
               aria-label="Toggle dark/light theme"
             >
@@ -468,13 +564,46 @@ export const App: React.FC = () => {
           </div>
         </header>
 
+        {envDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-[2px]">
+            <div ref={drawerRef} className="w-full max-w-2xl h-full overflow-y-auto p-4 bg-slate-100/95 dark:bg-slate-950/92 border-l border-slate-500/25 shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold">
+                  Environment &amp; Weather Drawer
+                </div>
+                <button
+                  onClick={() => setEnvDrawerOpen(false)}
+                  className="p-1.5 rounded-md border border-slate-500/30 hover:bg-slate-500/15"
+                  aria-label="Close Environment Controls"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <EnvironmentPanel
+                env={env}
+                locations={locations}
+                isReplayMode={activeRun?.mode === 'replay'}
+                isLiveRunning={isLiveRunning}
+                isPaused={livePaused}
+                launching={launching}
+                onChange={setEnv}
+                onApplyRun={applyEnvRun}
+                onReset={() => setEnv(DEFAULT_ENV)}
+                onPause={handlePause}
+                onResume={handleResume}
+                onStop={handleStop}
+              />
+            </div>
+          </div>
+        )}
+
         {bannerError && (
           <div className="mx-4 mt-3 px-4 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-400 text-xs font-mono">
             {bannerError}
           </div>
         )}
 
-        <main className="flex-1 p-4 md:p-5 overflow-x-hidden">
+        <main ref={mainRef} className="flex-1 p-4 md:p-5 overflow-x-hidden">
           {page === 'overview' && (
             <OverviewPage
               activeRun={activeRun}
@@ -491,6 +620,7 @@ export const App: React.FC = () => {
               launching={launching}
               onChangeEnv={setEnv}
               onApplyEnvRun={applyEnvRun}
+              onQuickWeather={handleQuickWeather}
               onResetEnv={() => setEnv(DEFAULT_ENV)}
               onPauseRun={handlePause}
               onResumeRun={handleResume}
@@ -506,6 +636,7 @@ export const App: React.FC = () => {
               reducedMotion={reducedMotion}
               runId={activeRunId}
               env={env}
+              onQuickWeather={handleQuickWeather}
             />
           )}
           {page === 'forecast' && <ForecastPage dark={dark} />}

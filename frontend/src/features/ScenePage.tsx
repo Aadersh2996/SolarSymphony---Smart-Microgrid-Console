@@ -8,9 +8,10 @@ interface Props {
   reducedMotion: boolean;
   runId: string | null;
   env?: EnvironmentSettings;
+  onQuickWeather?: (presetKey: string) => void;
 }
 
-export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env }) => {
+export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather }) => {
   const [node, setNode] = React.useState<string>('pv');
 
   const inspectorDetails: Record<string, { title: string; rows: [string, string][] }> = {
@@ -75,6 +76,7 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, e
           dark={dark}
           reducedMotion={reducedMotion}
           env={env}
+          onQuickWeather={onQuickWeather}
         />
       </div>
       <div className="xl:col-span-4 space-y-4">
