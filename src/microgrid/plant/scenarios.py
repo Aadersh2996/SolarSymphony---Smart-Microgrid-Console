@@ -271,8 +271,8 @@ def generate_scenario(
         )
     )
 
-    lat = float(latitude_deg if latitude_deg is not None else 12.9716)
-    lon = float(longitude_deg if longitude_deg is not None else 77.5946)
+    lat = float(latitude_deg if latitude_deg is not None else 13.0827)
+    lon = float(longitude_deg if longitude_deg is not None else 80.2707)
     default_cloud = 12.0 if name == "clear_solar" else 42.0 if spec.get("cloud_events") else 24.0
     c_cov = float(cloud_coverage_pct if cloud_coverage_pct is not None else default_cloud)
     c_den = float(cloud_density if cloud_density is not None else 0.58)

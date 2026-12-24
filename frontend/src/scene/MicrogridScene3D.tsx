@@ -823,15 +823,15 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
   const fallbackSun = useMemo(() => {
     const isReplay = props.step?.mode === 'replay';
     const lat = usePreview
-      ? props.env?.latitudeDeg ?? 12.9716
+      ? props.env?.latitudeDeg ?? 13.0827
       : isReplay
       ? 39.1434
-      : props.env?.latitudeDeg ?? 12.9716;
+      : props.env?.latitudeDeg ?? 13.0827;
     const lon = usePreview
-      ? props.env?.longitudeDeg ?? 77.5946
+      ? props.env?.longitudeDeg ?? 80.2707
       : isReplay
       ? -77.2014
-      : props.env?.longitudeDeg ?? 77.5946;
+      : props.env?.longitudeDeg ?? 80.2707;
     const stamp = usePreview
       ? props.env?.timeOfDay ?? '12:00'
       : props.step?.time_utc ?? '2026-06-01T06:30:00Z';

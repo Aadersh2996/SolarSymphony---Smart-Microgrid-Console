@@ -5,9 +5,9 @@ import type { EnvironmentSettings, LocationPreset } from '../services/types';
 export const DEFAULT_ENV: EnvironmentSettings = {
   visualPreview: true,
   timeOfDay: '07:00',
-  locationKey: 'bengaluru',
-  latitudeDeg: 12.9716,
-  longitudeDeg: 77.5946,
+  locationKey: 'chennai',
+  latitudeDeg: 13.0827,
+  longitudeDeg: 80.2707,
   irradianceMode: 'auto',
   irradianceWm2: 780,
   cloudCoveragePct: 26,
@@ -67,7 +67,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
   const locEntries = Object.entries(locations).length
     ? Object.entries(locations)
-    : [['bengaluru', { label: 'Bengaluru, India', latitude_deg: 12.9716, longitude_deg: 77.5946 }] as [string, LocationPreset]];
+    : [['chennai', { label: 'Chennai, India', latitude_deg: 13.0827, longitude_deg: 80.2707 }] as [string, LocationPreset]];
 
   return (
     <div className="panel p-4 space-y-4">

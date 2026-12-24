@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 LOCATION_PRESETS: dict[str, dict[str, float | str]] = {
-    "bengaluru": {"label": "Bengaluru, India", "latitude_deg": 12.9716, "longitude_deg": 77.5946},
+    "chennai": {"label": "Chennai, India", "latitude_deg": 13.0827, "longitude_deg": 80.2707},
     "gaithersburg": {
         "label": "Gaithersburg, MD (NIST)",
         "latitude_deg": 39.1434,
@@ -113,8 +113,8 @@ def irradiance_to_pv_w(
 def synthesize_weather_series(
     timestamps: list[datetime],
     *,
-    latitude_deg: float = 12.9716,
-    longitude_deg: float = 77.5946,
+    latitude_deg: float = 13.0827,
+    longitude_deg: float = 80.2707,
     cloud_coverage_pct: float = 20.0,
     cloud_density: float = 0.55,
     wind_speed_ms: float = 3.5,

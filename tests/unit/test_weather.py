@@ -12,13 +12,13 @@ from microgrid.plant.weather import (
 
 
 def test_solar_position_day_and_night() -> None:
-    noon_blr = solar_position(12.9716, 77.5946, datetime(2026, 6, 1, 6, 45, tzinfo=timezone.utc))
-    night_blr = solar_position(12.9716, 77.5946, datetime(2026, 6, 1, 18, 30, tzinfo=timezone.utc))
-    assert noon_blr.is_daylight is True
-    assert noon_blr.elevation_deg > 50.0
-    assert clear_sky_ghi_wm2(noon_blr.cos_zenith) > 700.0
-    assert night_blr.is_daylight is False
-    assert clear_sky_ghi_wm2(night_blr.cos_zenith) == 0.0
+    noon_chn = solar_position(13.0827, 80.2707, datetime(2026, 6, 1, 6, 40, tzinfo=timezone.utc))
+    night_chn = solar_position(13.0827, 80.2707, datetime(2026, 6, 1, 18, 30, tzinfo=timezone.utc))
+    assert noon_chn.is_daylight is True
+    assert noon_chn.elevation_deg > 50.0
+    assert clear_sky_ghi_wm2(noon_chn.cos_zenith) > 700.0
+    assert night_chn.is_daylight is False
+    assert clear_sky_ghi_wm2(night_chn.cos_zenith) == 0.0
 
 
 def test_cloud_transmittance_and_pv_temp_derating() -> None:
@@ -38,8 +38,8 @@ def test_scenario_env_overrides_are_reproducible_and_bounded() -> None:
         "cloud_ramp",
         duration_steps=60,
         seed=77,
-        latitude_deg=12.9716,
-        longitude_deg=77.5946,
+        latitude_deg=13.0827,
+        longitude_deg=80.2707,
         start_time_utc=datetime(2026, 6, 1, 6, 30, tzinfo=timezone.utc),
         pv_capacity_w=600.0,
         cloud_coverage_pct=15.0,
@@ -51,8 +51,8 @@ def test_scenario_env_overrides_are_reproducible_and_bounded() -> None:
         "cloud_ramp",
         duration_steps=60,
         seed=77,
-        latitude_deg=12.9716,
-        longitude_deg=77.5946,
+        latitude_deg=13.0827,
+        longitude_deg=80.2707,
         start_time_utc=datetime(2026, 6, 1, 6, 30, tzinfo=timezone.utc),
         pv_capacity_w=600.0,
         cloud_coverage_pct=15.0,
