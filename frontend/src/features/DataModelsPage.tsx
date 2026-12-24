@@ -52,7 +52,7 @@ export const DataModelsPage: React.FC = () => {
                 <div key={target} className="panel-elevated p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] uppercase text-slate-400">{target}</span>
-                    <span className="px-1.5 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/12 text-emerald-400 text-[9.5px] font-semibold">
+                    <span className="px-1.5 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/15 text-emerald-400 text-[9.5px] font-semibold">
                       SELECTED
                     </span>
                   </div>

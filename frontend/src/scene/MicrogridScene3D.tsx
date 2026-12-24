@@ -1026,11 +1026,11 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
     >
       <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5 max-w-[78%]">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="px-2.5 py-1 rounded-full bg-white/82 dark:bg-slate-950/72 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-[10px] font-mono uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+          <span className="px-2.5 py-1 rounded-full bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm text-[10px] font-mono uppercase tracking-wider text-slate-900 dark:text-slate-100 flex items-center gap-1.5 font-semibold">
             <span className={`w-1.5 h-1.5 rounded-full ${usePreview ? 'bg-amber-500' : 'bg-emerald-500 ss-live-dot'}`} />
             {usePreview ? 'Visual Preview · Env Controls' : '3D Telemetry · Simulated Plant'}
           </span>
-          <span className="hidden sm:inline-block px-2 py-1 rounded-full bg-white/76 dark:bg-slate-950/66 backdrop-blur-md border border-slate-300/50 dark:border-slate-700/50 text-[10px] font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+          <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/85 dark:bg-slate-950/80 backdrop-blur-md border border-slate-300/75 dark:border-slate-600/65 shadow-sm text-[10px] font-mono text-slate-800 dark:text-slate-200 tabular-nums font-medium">
             Sun {elevDeg.toFixed(0)}° · Cloud {cloudCov.toFixed(0)}% · Wind {windSpd.toFixed(1)} m/s
           </span>
         </div>
@@ -1040,7 +1040,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
               <button
                 key={w.key}
                 onClick={() => props.onQuickWeather?.(w.key)}
-                className="px-2 py-0.5 rounded-full bg-white/76 dark:bg-slate-950/68 hover:bg-amber-500 hover:text-slate-950 dark:hover:bg-amber-400 dark:hover:text-slate-950 backdrop-blur-md border border-slate-300/55 dark:border-slate-700/55 text-[9px] font-mono uppercase font-semibold text-slate-800 dark:text-slate-200 transition"
+                className="px-2 py-0.5 rounded-full bg-white/85 dark:bg-slate-950/80 hover:bg-amber-500 hover:text-slate-950 dark:hover:bg-amber-400 dark:hover:text-slate-950 backdrop-blur-md border border-slate-300/75 dark:border-slate-600/65 shadow-sm text-[9px] font-mono uppercase font-semibold text-slate-900 dark:text-slate-100 transition"
               >
                 {w.label}
               </button>
@@ -1052,7 +1052,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
       <div className="absolute top-3 right-3 z-10 flex items-center gap-1">
         <button
           onClick={() => setShowLabels((v) => !v)}
-          className="p-1.5 rounded-md bg-white/82 dark:bg-slate-950/72 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition"
+          className="p-1.5 rounded-md bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 transition"
           title="Toggle 3D labels"
           aria-label="Toggle 3D labels"
         >
@@ -1063,7 +1063,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             setLocalPreset('overview');
             setResetSignal((n) => n + 1);
           }}
-          className="p-1.5 rounded-md bg-white/82 dark:bg-slate-950/72 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition"
+          className="p-1.5 rounded-md bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 transition"
           title="Reset camera"
           aria-label="Reset camera"
         >
@@ -1071,7 +1071,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
         </button>
         <button
           onClick={() => setForce2D(true)}
-          className="px-2 py-1 text-[10px] font-mono rounded-md bg-white/82 dark:bg-slate-950/72 backdrop-blur-md border border-slate-300/60 dark:border-slate-700/60 text-slate-800 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-1 transition"
+          className="px-2 py-1 text-[10px] font-mono font-semibold rounded-md bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-800 flex items-center gap-1 transition"
           aria-label="Switch to accessible 2D schematic view"
         >
           <Layers className="w-3 h-3" /> 2D
@@ -1088,10 +1088,10 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
                 setResetSignal((n) => n + 1);
                 props.onUserOrbit?.();
               }}
-              className={`px-2.5 py-1 rounded-md text-[10px] font-mono uppercase backdrop-blur-md border transition ${
+              className={`px-2.5 py-1 rounded-md text-[10px] font-mono uppercase backdrop-blur-md border shadow-sm transition ${
                 localPreset === p
-                  ? 'bg-amber-500/92 text-slate-950 border-amber-400 font-semibold shadow-sm'
-                  : 'bg-white/76 dark:bg-slate-950/68 text-slate-800 dark:text-slate-200 border-slate-300/50 dark:border-slate-700/50 hover:bg-white dark:hover:bg-slate-800'
+                  ? 'bg-amber-500 text-slate-950 border-amber-600 font-bold'
+                  : 'bg-white/90 dark:bg-slate-950/85 text-slate-900 dark:text-slate-100 border-slate-300/80 dark:border-slate-600/70 font-medium hover:bg-white dark:hover:bg-slate-800'
               }`}
             >
               {p}
@@ -1100,7 +1100,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
         </div>
       )}
 
-      <div className="absolute bottom-3 right-3 z-10 hidden md:block px-2 py-0.5 rounded-md bg-white/70 dark:bg-slate-950/60 backdrop-blur-sm border border-slate-300/35 dark:border-slate-700/40 text-[10px] font-mono text-slate-700 dark:text-slate-300">
+      <div className="absolute bottom-3 right-3 z-10 hidden md:block px-2.5 py-1 rounded-md bg-white/85 dark:bg-slate-950/80 backdrop-blur-md border border-slate-300/75 dark:border-slate-600/65 shadow-sm text-[10px] font-mono text-slate-800 dark:text-slate-200">
         Click asset to inspect · Drag to orbit · Scroll to zoom
       </div>
 

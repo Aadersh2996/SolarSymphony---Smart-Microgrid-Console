@@ -72,8 +72,8 @@ export const FaultsPage: React.FC<Props> = ({
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] font-mono font-semibold ${
               hasAnyFault
-                ? 'border-rose-500/40 bg-rose-500/12 text-rose-400'
-                : 'border-emerald-500/40 bg-emerald-500/12 text-emerald-400'
+                ? 'border-rose-500/40 bg-rose-500/15 text-rose-400'
+                : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
             }`}
           >
             {hasAnyFault ? <ShieldAlert className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />}
@@ -97,7 +97,7 @@ export const FaultsPage: React.FC<Props> = ({
               <button
                 key={id}
                 onClick={() => onSelectRun(id)}
-                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-cyan-500/18 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/28 transition"
+                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/30 transition"
               >
                 Open {id.replace('fault_fault_', '').replace('fault_', '')}
               </button>
@@ -166,7 +166,7 @@ export const FaultsPage: React.FC<Props> = ({
             </thead>
             <tbody>
               {faultEvents.map((ev: any, idx: number) => (
-                <tr key={idx} className="border-b border-slate-500/12 hover:bg-slate-500/5">
+                <tr key={idx} className="border-b border-slate-500/15 hover:bg-slate-500/5">
                   <td className="py-2 pr-3 tabular-nums">{ev.step}</td>
                   <td className="py-2 pr-3">{String(ev.time_utc).slice(11, 19)}</td>
                   <td className="py-2 pr-3">

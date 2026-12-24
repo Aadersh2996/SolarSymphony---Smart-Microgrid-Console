@@ -24,12 +24,12 @@ interface KPICardProps {
 }
 
 const TONES: Record<string, { icon: string; stroke: string; fill: string; bar: string }> = {
-  amber: { icon: 'text-amber-400 bg-amber-500/12 border-amber-500/30', stroke: '#f59e0b', fill: 'rgba(245,158,11,0.16)', bar: 'bg-amber-500' },
-  cyan: { icon: 'text-cyan-400 bg-cyan-500/12 border-cyan-500/30', stroke: '#06b6d4', fill: 'rgba(6,182,212,0.15)', bar: 'bg-cyan-500' },
-  green: { icon: 'text-emerald-400 bg-emerald-500/12 border-emerald-500/30', stroke: '#10b981', fill: 'rgba(16,185,129,0.15)', bar: 'bg-emerald-500' },
-  sky: { icon: 'text-sky-400 bg-sky-500/12 border-sky-500/30', stroke: '#0284c7', fill: 'rgba(2,132,199,0.15)', bar: 'bg-sky-500' },
-  rose: { icon: 'text-rose-400 bg-rose-500/12 border-rose-500/30', stroke: '#f43f5e', fill: 'rgba(244,63,94,0.15)', bar: 'bg-rose-500' },
-  slate: { icon: 'text-slate-400 bg-slate-500/12 border-slate-500/30', stroke: '#64748b', fill: 'rgba(100,116,139,0.14)', bar: 'bg-slate-400' },
+  amber: { icon: 'text-amber-400 bg-amber-500/15 border-amber-500/30', stroke: '#f59e0b', fill: 'rgba(245,158,11,0.16)', bar: 'bg-amber-500' },
+  cyan: { icon: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30', stroke: '#06b6d4', fill: 'rgba(6,182,212,0.15)', bar: 'bg-cyan-500' },
+  green: { icon: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30', stroke: '#10b981', fill: 'rgba(16,185,129,0.15)', bar: 'bg-emerald-500' },
+  sky: { icon: 'text-sky-400 bg-sky-500/15 border-sky-500/30', stroke: '#0284c7', fill: 'rgba(2,132,199,0.15)', bar: 'bg-sky-500' },
+  rose: { icon: 'text-rose-400 bg-rose-500/15 border-rose-500/30', stroke: '#f43f5e', fill: 'rgba(244,63,94,0.15)', bar: 'bg-rose-500' },
+  slate: { icon: 'text-slate-400 bg-slate-500/15 border-slate-500/30', stroke: '#64748b', fill: 'rgba(100,116,139,0.14)', bar: 'bg-slate-400' },
 };
 
 function Sparkline({ data, stroke, fill }: { data: number[]; stroke: string; fill: string }) {
@@ -118,12 +118,12 @@ export const SectionHeader: React.FC<{
 
 export const SourceChip: React.FC<{ kind: SourceKind }> = ({ kind }) => {
   const styles: Record<SourceKind, { label: string; cls: string }> = {
-    configured: { label: 'CONFIGURED', cls: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/30' },
-    override: { label: 'OVERRIDE', cls: 'bg-amber-500/14 text-amber-700 dark:text-amber-300 border-amber-500/35' },
-    observed: { label: 'OBSERVED', cls: 'bg-cyan-500/14 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' },
-    forecast: { label: 'FORECAST', cls: 'bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 border-indigo-500/35' },
-    calculated: { label: 'CALCULATED', cls: 'bg-emerald-500/14 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' },
-    visual: { label: 'VISUAL ONLY', cls: 'bg-violet-500/14 text-violet-700 dark:text-violet-300 border-violet-500/35' },
+    configured: { label: 'CONFIGURED', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30' },
+    override: { label: 'OVERRIDE', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35' },
+    observed: { label: 'OBSERVED', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' },
+    forecast: { label: 'FORECAST', cls: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35' },
+    calculated: { label: 'CALCULATED', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' },
+    visual: { label: 'VISUAL ONLY', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35' },
     unavailable: { label: 'UNAVAILABLE', cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
   };
   const s = styles[kind];

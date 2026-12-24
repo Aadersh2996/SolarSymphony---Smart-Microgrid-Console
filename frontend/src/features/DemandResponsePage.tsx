@@ -76,7 +76,7 @@ export const DemandResponsePage: React.FC<Props> = ({
               <button
                 key={id}
                 onClick={() => onSelectRun(id)}
-                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-amber-500/18 border border-amber-500/40 text-amber-400 hover:bg-amber-500/28 transition"
+                className="px-3 py-1.5 rounded-md text-[11px] font-mono bg-amber-500/20 border border-amber-500/40 text-amber-400 hover:bg-amber-500/30 transition"
               >
                 Open {id.replace('dr_demo_', '')}
               </button>
@@ -135,7 +135,7 @@ export const DemandResponsePage: React.FC<Props> = ({
                 const reqMin = t.power_w > 0 ? Math.max(1, Math.round((t.energy_wh / t.power_w) * 60)) : 1;
                 const pct = Math.min(100, Math.round((t.active_minutes / reqMin) * 100));
                 return (
-                  <tr key={t.id} className="border-b border-slate-500/12 hover:bg-slate-500/5">
+                  <tr key={t.id} className="border-b border-slate-500/15 hover:bg-slate-500/5">
                     <td className="py-2.5 pr-3 font-semibold">{t.id}</td>
                     <td className="py-2.5 pr-3 capitalize">{t.priority}</td>
                     <td className="py-2.5 pr-3 tabular-nums">{t.power_w} W / {t.energy_wh} Wh</td>

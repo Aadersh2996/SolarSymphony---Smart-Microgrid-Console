@@ -190,7 +190,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
                 const isWinner = reg.selected_models?.[target]?.model_name === mn;
                 const te = md.locked_test;
                 return (
-                  <tr key={mn} className={`border-b border-slate-500/12 ${isWinner ? 'bg-emerald-500/5' : 'hover:bg-slate-500/5'}`}>
+                  <tr key={mn} className={`border-b border-slate-500/15 ${isWinner ? 'bg-emerald-500/5' : 'hover:bg-slate-500/5'}`}>
                     <td className="py-2.5 pr-3 font-semibold">
                       {mn} {isWinner && <span className="ml-1.5 text-[9.5px] px-1.5 py-0.5 rounded border border-emerald-500/35 bg-emerald-500/15 text-emerald-400">SELECTED</span>}
                     </td>

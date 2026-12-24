@@ -140,7 +140,7 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
           </thead>
           <tbody>
             {Object.entries(histAgg).map(([ctrl, v]: [string, any]) => (
-              <tr key={ctrl} className="border-b border-slate-500/12 hover:bg-slate-500/5">
+              <tr key={ctrl} className="border-b border-slate-500/15 hover:bg-slate-500/5">
                 <td className="py-2.5 pr-3 font-semibold">{ctrl}</td>
                 <td className="py-2.5 pr-3 tabular-nums">{v.days_evaluated}</td>
                 <td className="py-2.5 pr-3 tabular-nums">{v.mean_cum_ramp_exc_w} ± {v.std_cum_ramp_exc_w}</td>
@@ -169,7 +169,7 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
             </thead>
             <tbody>
               {Object.entries(ablations).map(([k, v]: [string, any]) => (
-                <tr key={k} className="border-b border-slate-500/12 hover:bg-slate-500/5">
+                <tr key={k} className="border-b border-slate-500/15 hover:bg-slate-500/5">
                   <td className="py-2 pr-3">{k}</td>
                   <td className="py-2 pr-3 tabular-nums">{v.cumulative_ramp_exceedance_w?.toFixed(1)}</td>
                   <td className="py-2 pr-3 tabular-nums">{v.battery_throughput_wh?.toFixed(2)}</td>
@@ -193,7 +193,7 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
             </thead>
             <tbody>
               {Object.entries(agents).map(([k, v]: [string, any]) => (
-                <tr key={k} className="border-b border-slate-500/12 hover:bg-slate-500/5">
+                <tr key={k} className="border-b border-slate-500/15 hover:bg-slate-500/5">
                   <td className="py-2 pr-3">{k}</td>
                   <td className="py-2 pr-3 tabular-nums">{v.cumulative_ramp_exceedance_w?.toFixed(1)}</td>
                   <td className="py-2 pr-3 tabular-nums">{v.latency_mean_ms?.toFixed(3)}</td>

@@ -128,7 +128,7 @@ export const SimulatorPage: React.FC<Props> = ({
             onClick={() => setMode('scenario')}
             className={`p-3.5 rounded-lg border text-left transition flex items-start gap-3 ${
               mode === 'scenario'
-                ? 'border-amber-500/55 bg-amber-500/12'
+                ? 'border-amber-500/55 bg-amber-500/15'
                 : 'panel-elevated hover:border-slate-500/35'
             }`}
           >
@@ -143,7 +143,7 @@ export const SimulatorPage: React.FC<Props> = ({
             onClick={() => setMode('replay')}
             className={`p-3.5 rounded-lg border text-left transition flex items-start gap-3 ${
               mode === 'replay'
-                ? 'border-cyan-500/55 bg-cyan-500/12'
+                ? 'border-cyan-500/55 bg-cyan-500/15'
                 : 'panel-elevated hover:border-slate-500/35'
             }`}
           >

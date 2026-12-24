@@ -725,7 +725,7 @@ export const App: React.FC = () => {
               onClick={() => setEnvDrawerOpen((o) => !o)}
               className={`px-2.5 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
                 envDrawerOpen
-                  ? 'border-amber-500/60 bg-amber-500/22 text-amber-900 dark:text-amber-300 font-semibold'
+                  ? 'border-amber-500/60 bg-amber-500/20 text-amber-900 dark:text-amber-300 font-semibold'
                   : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-300 hover:bg-amber-500/20'
               }`}
               title="Open Environment & Weather Controls"
