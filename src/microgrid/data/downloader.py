@@ -104,12 +104,12 @@ def download_nasa_power_context(
     """
     cfg = load_yaml(data_config_path)
     np_cfg = cfg.get("nasa_power_context", {})
-    lat = float(np_cfg.get("latitude", 12.9716))
-    lon = float(np_cfg.get("longitude", 77.5946))
+    lat = float(np_cfg.get("latitude", 13.0827))
+    lon = float(np_cfg.get("longitude", 80.2707))
     start = str(np_cfg.get("start_date", "20240101"))
     end = str(np_cfg.get("end_date", "20241231"))
     params = str(np_cfg.get("parameters", "ALLSKY_SFC_SW_DWN,T2M,WS10M,RH2M"))
-    loc_name = str(np_cfg.get("location_name", "Bengaluru_India"))
+    loc_name = str(np_cfg.get("location_name", "Chennai_India"))
 
     url = (
         "https://power.larc.nasa.gov/api/temporal/hourly/point"

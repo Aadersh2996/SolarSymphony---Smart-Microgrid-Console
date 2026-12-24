@@ -16,6 +16,6 @@ Source details checked against publisher DOIs or official portals (`2026-12-21`)
 | [10] | W. Kritzinger et al. | 2018 | Digital Twin in manufacturing: A categorical literature review | *IFAC-PapersOnLine* 51(11):1016–1022 · `10.1016/j.ifacol.2018.08.474` | Digital model vs shadow vs twin definitions |
 | [11] | C. Bergmeir & J. M. Benítez | 2012 | On the use of cross-validation for time series predictor evaluation | *Information Sciences* 191:192–213 · `10.1016/j.ins.2011.12.028` | Non-shuffled chronological evaluation |
 | [12] | D. Avgoloupis et al. | 2026 | Residential energy dataset with EVs, PV and tariff variability in Ireland | *Scientific Data* · `10.1038/s41597-026-07186-3` | Supplementary 30-min residential context |
-| [13] | NASA LaRC | 2024 | NASA POWER Project | `https://power.larc.nasa.gov/` | Hourly gridded Bengaluru irradiance context |
+| [13] | NASA LaRC | 2024 | NASA POWER Project | `https://power.larc.nasa.gov/` | Hourly gridded Chennai irradiance context |
 | [14] | DOE / NREL | 2026 | PVDAQ via OEDI Data Lake | `10.25984/1846021` | Optional PV-only cross-site candidate |
 | [15] | United Nations | 2015 | 2030 Agenda — SDGs 7, 9, 11, 12, 13 | `https://sdgs.un.org/goals` | SDG framing |

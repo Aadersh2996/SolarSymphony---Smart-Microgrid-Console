@@ -22,7 +22,7 @@
 | Fig. 14 | `fig14_imputation_and_meter_crosscheck.png` | **Real NIST audit** (`n=515,771` cross-check) | Data integrity & why zero-fill is invalid |
 | Fig. 15 | `fig15_ramp_sensitivity_sweep.png` | **Real sensitivity sweep** (`R = 20..150 W/min`, 90 runs) | Assumption sensitivity & worst-ramp trade-off |
 | **Fig. 16** | **`fig16_patent_adaptive_reserve_flowchart.png`** | **Monochrome Patent Draft Flowchart (`S201–S208`)** | **Draft FIG. 2 method flowchart for patent** |
-| Fig. 17 | `fig17_india_nasa_power_context.png` | **Real NIST pyranometer vs NASA POWER 2024 Bengaluru** | External-validity / Indian-campus motivation |
+| Fig. 17 | `fig17_india_nasa_power_context.png` | **Real NIST pyranometer vs NASA POWER 2024 Chennai** | External-validity / Indian-campus motivation |
 | Fig. 18 | `fig18_demand_spike_and_outage_overlay.png` | **Synthetic stress scenarios** (spike & 90-min outage) | Extreme-event resilience & SOC floor clamping |
 
 ## 2. Ready-to-Paste Publication Tables (`reports/final/tables/`)

@@ -48,9 +48,9 @@ splits:
 # Optional external gridded irradiance context (clearly labelled gridded reanalysis/model, not local sensor)
 nasa_power_context:
   enabled: false
-  location_name: Bengaluru_India
-  latitude: 12.9716
-  longitude: 77.5946
+  location_name: Chennai_India
+  latitude: 13.0827
+  longitude: 80.2707
   start_date: "20240101"
   end_date: "20241231"
   parameters: "ALLSKY_SFC_SW_DWN,T2M,WS10M,RH2M"

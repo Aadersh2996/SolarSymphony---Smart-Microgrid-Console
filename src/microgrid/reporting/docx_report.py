@@ -773,7 +773,7 @@ def generate_academic_docx(
             "Investigated only (coarse)",
         ],
         [
-            "NASA POWER (Bengaluru)",
+            "NASA POWER (Chennai)",
             "power.larc.nasa.gov",
             "Hourly gridded 2024",
             "Open NASA",
@@ -1180,7 +1180,7 @@ def generate_academic_docx(
     _add_figure(
         doc,
         "reports/figures/fig17_india_nasa_power_context.png",
-        "Figure 8.13: External validity comparison — NIST NZERTF local pyranometer (MD, USA) vs NASA POWER 2024 hourly gridded model (Bengaluru, India).",
+        "Figure 8.13: External validity comparison — NIST NZERTF local pyranometer (MD, USA) vs NASA POWER 2024 hourly gridded model (Chennai, India).",
     )
     _add_figure(
         doc,

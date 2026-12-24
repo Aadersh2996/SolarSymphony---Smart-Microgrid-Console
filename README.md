@@ -123,7 +123,7 @@ Raw downloads live outside Git under `data/raw/` with SHA-256 manifests in `data
 | Dataset | Source / DOI | Resolution & Span | Status | Purpose | Caveats |
 |---------|-------------|-------------------|--------|---------|---------|
 | **NIST NZERTF Year 2** | [pages.nist.gov/netzero/data.html](https://pages.nist.gov/netzero/data.html) (Public Domain) | 1-min, `2015-02-01` → `2016-02-01` (`525,597` rows) | Downloaded (~1.15 GiB, 6 CSVs) | Core PV + load + weather forecasting & replay | U.S. temperate test house, not an Indian campus |
-| **NASA POWER (Bengaluru)** | [power.larc.nasa.gov](https://power.larc.nasa.gov/) | Hourly, 2024 (`12.9716°N, 77.5946°E`) | Downloaded (JSON) | External irradiance context | Gridded satellite/reanalysis, not a local sensor |
+| **NASA POWER (Chennai)** | [power.larc.nasa.gov](https://power.larc.nasa.gov/) | Hourly, 2024 (`13.0827°N, 80.2707°E`) | Downloaded (JSON) | External irradiance context | Gridded satellite/reanalysis, not a local sensor |
 | **NREL PVDAQ** | DOI `10.25984/1846021` | Typically 15-min | Not downloaded | Optional PV cross-site reference | No matched building load; V3 API retired |
 | **Dingle Peninsula** | DOI `10.1038/s41597-026-07186-3` (CC BY 4.0) | 30-min | Not downloaded | Conceptual EV/battery DR context | Too coarse for 1-min forecasting |
 
@@ -138,7 +138,7 @@ Highlights from the NIST Year 2 audit (`nist_nzertf_y2_minute.parquet`, `sha256:
   <tr>
     <td width="34%"><img src="reports/figures/fig02_data_audit_monthly.png" alt="Monthly audit" width="100%" /><br /><sub><b>Fig. 2.</b> Monthly PV/load profiles &amp; outage audit.</sub></td>
     <td width="33%"><img src="reports/figures/fig14_imputation_and_meter_crosscheck.png" alt="Meter cross-check" width="100%" /><br /><sub><b>Fig. 14.</b> Meter cross-check &amp; imputation comparison.</sub></td>
-    <td width="33%"><img src="reports/figures/fig17_india_nasa_power_context.png" alt="NASA POWER context" width="100%" /><br /><sub><b>Fig. 17.</b> NIST pyranometer vs NASA POWER Bengaluru 2024.</sub></td>
+    <td width="33%"><img src="reports/figures/fig17_india_nasa_power_context.png" alt="NASA POWER context" width="100%" /><br /><sub><b>Fig. 17.</b> NIST pyranometer vs NASA POWER Chennai 2024.</sub></td>
   </tr>
 </table>
 

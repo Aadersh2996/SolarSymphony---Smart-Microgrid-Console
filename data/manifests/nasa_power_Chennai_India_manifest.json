@@ -1,0 +1,16 @@
+{
+  "dataset_name": "nasa_power_Chennai_India",
+  "source_url": "https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=ALLSKY_SFC_SW_DWN,T2M,WS10M,RH2M&community=RE&longitude=80.2707&latitude=13.0827&start=20240101&end=20241231&format=JSON",
+  "portal_url": "https://power.larc.nasa.gov/",
+  "data_nature": "Hourly gridded satellite/reanalysis model output (CERES/MERRA-2), NOT local pyranometer sensor.",
+  "location_name": "Chennai_India",
+  "latitude": 13.0827,
+  "longitude": 80.2707,
+  "temporal_resolution": "hourly",
+  "license_terms": "Public domain / open NASA Earth data; requested acknowledgment.",
+  "retrieved_utc": "2026-12-24T13:16:59.987098+00:00",
+  "status": "downloaded",
+  "local_path": "data/raw/nasa_power/Chennai_India_20240101_20241231_hourly.json",
+  "size_bytes": 650804,
+  "sha256": "13e597e0f9fc838eef039e817a3204b4accfcd14416ea9c5d63051bad6a81b04"
+}

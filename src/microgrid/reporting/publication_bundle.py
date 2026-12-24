@@ -987,7 +987,7 @@ def fig16_patent_adaptive_reserve_flowchart(out_dir: Path) -> str:
 
 
 def fig17_india_nasa_power_context(out_dir: Path) -> str | None:
-    np_p = Path("data/raw/nasa_power/Bengaluru_India_20240101_20241231_hourly.json")
+    np_p = Path("data/raw/nasa_power/Chennai_India_20240101_20241231_hourly.json")
     pq_p = Path("data/processed/nist_nzertf_y2_minute.parquet")
     if not np_p.exists() or not pq_p.exists():
         return None
@@ -1020,7 +1020,7 @@ def fig17_india_nasa_power_context(out_dir: Path) -> str | None:
         lw=1.8,
         ls="--",
         color="#d97706",
-        label="Bengaluru, India (2024, NASA POWER Gridded Model, Hourly)",
+        label="Chennai, India (2024, NASA POWER Gridded Model, Hourly)",
     )
     ax.set_xticks(x)
     ax.set_xticklabels(months)
