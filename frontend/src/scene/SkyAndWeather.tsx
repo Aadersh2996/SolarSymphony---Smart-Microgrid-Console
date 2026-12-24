@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createCloudSpriteTexture, createSunGlowTexture } from './textures';
@@ -31,6 +31,7 @@ const SKY_FRAG = `
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
   uniform float uMieStrength;
+  uniform float uHaze;
   varying vec3 vWorldPos;
 
   void main() {
@@ -38,15 +39,17 @@ const SKY_FRAG = `
     float h = dir.y;
     vec3 col;
     if (h >= 0.0) {
-      float t = pow(clamp(h, 0.0, 1.0), 0.50);
+      float t = pow(clamp(h, 0.0, 1.0), 0.48);
       col = mix(uHorizon, uZenith, t);
+      float band = exp(-h * 11.0) * uHaze;
+      col = mix(col, uHorizon * 1.08, clamp(band, 0.0, 0.65));
     } else {
-      float t = pow(clamp(-h, 0.0, 1.0), 0.45);
+      float t = pow(clamp(-h, 0.0, 1.0), 0.42);
       col = mix(uHorizon, uGround, t);
     }
     float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-    col += uSunColor * pow(sunAmt, 9.0) * (0.45 * uMieStrength);
-    col += uSunColor * pow(sunAmt, 84.0) * (0.95 * uMieStrength);
+    col += uSunColor * pow(sunAmt, 8.0) * (0.42 * uMieStrength);
+    col += uSunColor * pow(sunAmt, 78.0) * (0.98 * uMieStrength);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -58,28 +61,29 @@ function computeSkyColors(elevDeg: number, cloudFrac: number, cloudDens: number,
   const goldenT = Math.max(0, 1 - Math.abs(elevDeg - 8) / 16);
   const nightT = Math.max(0, Math.min(1, (-elevDeg + 2) / 12));
 
-  const zenith = new THREE.Color('#0f1e3a').lerp(new THREE.Color('#2563eb'), dayT * 0.88);
-  const horizon = new THREE.Color('#1e3254').lerp(new THREE.Color('#d4eefc'), dayT);
-  const ground = new THREE.Color('#1a2e2c').lerp(new THREE.Color('#8bb878'), dayT * 0.72);
+  const zenith = new THREE.Color('#0c1b36').lerp(new THREE.Color(darkUi ? '#1d4ed8' : '#2563eb'), dayT * 0.88);
+  const horizon = new THREE.Color('#1a2f52').lerp(new THREE.Color(darkUi ? '#a5d8f8' : '#d8effd'), dayT);
+  const ground = new THREE.Color('#17292a').lerp(new THREE.Color('#7faf6c'), dayT * 0.72);
 
   if (goldenT > 0.02) {
-    zenith.lerp(new THREE.Color('#312e81'), goldenT * 0.55);
-    horizon.lerp(new THREE.Color('#fb923c'), goldenT * 0.84);
+    zenith.lerp(new THREE.Color('#2e2568'), goldenT * 0.56);
+    horizon.lerp(new THREE.Color('#fb923c'), goldenT * 0.86);
   }
   if (nightT > 0.05) {
-    zenith.lerp(new THREE.Color('#091224'), nightT * 0.85);
-    horizon.lerp(new THREE.Color('#1c2e4f'), nightT * 0.78);
+    zenith.lerp(new THREE.Color('#060e1f'), nightT * 0.88);
+    horizon.lerp(new THREE.Color('#172a4a'), nightT * 0.8);
   }
 
-  const ovZ = new THREE.Color(isStorm ? '#1e293b' : nightT > 0.5 ? '#17253d' : '#475569');
-  const ovH = new THREE.Color(isStorm ? '#334155' : nightT > 0.5 ? '#263856' : '#cbd5e1');
-  zenith.lerp(ovZ, overcast * (isStorm ? 0.9 : 0.72));
-  horizon.lerp(ovH, overcast * (isStorm ? 0.9 : 0.72));
+  const ovZ = new THREE.Color(isStorm ? '#1b2638' : nightT > 0.5 ? '#122038' : '#475569');
+  const ovH = new THREE.Color(isStorm ? '#2f3d52' : nightT > 0.5 ? '#233552' : '#cbd5e1');
+  zenith.lerp(ovZ, overcast * (isStorm ? 0.92 : 0.72));
+  horizon.lerp(ovH, overcast * (isStorm ? 0.92 : 0.72));
 
   const sunColor = new THREE.Color('#fffbeb').lerp(new THREE.Color('#fb923c'), goldenT * 0.88);
   const mie = Math.max(0.08, (1 - nightT * 0.88) * (1 - overcast * 0.58));
+  const haze = Math.max(0.18, 0.42 * (1 - nightT * 0.5) + goldenT * 0.35 + overcast * 0.25);
 
-  return { zenith, horizon, ground, sunColor, overcast, isStorm, nightT, dayT, goldenT, mie };
+  return { zenith, horizon, ground, sunColor, overcast, isStorm, nightT, dayT, goldenT, mie, haze };
 }
 
 function makeShadowBlobTexture(): THREE.CanvasTexture {
@@ -87,9 +91,9 @@ function makeShadowBlobTexture(): THREE.CanvasTexture {
   c.width = 128;
   c.height = 128;
   const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 10, 64, 64, 62);
+  const g = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
   g.addColorStop(0, 'rgba(15, 23, 42, 0.30)');
-  g.addColorStop(0.6, 'rgba(15, 23, 42, 0.12)');
+  g.addColorStop(0.58, 'rgba(15, 23, 42, 0.12)');
   g.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 128, 128);
@@ -128,6 +132,8 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
   const hemiRef = useRef<THREE.HemisphereLight | null>(null);
   const rimRef = useRef<THREE.DirectionalLight | null>(null);
   const fogRef = useRef<THREE.Fog | null>(null);
+  const flashTimer = useRef(5.5);
+  const flashLevel = useRef(0);
 
   const curZenith = useRef(new THREE.Color('#1d4ed8'));
   const curHorizon = useRef(new THREE.Color('#bae6fd'));
@@ -137,6 +143,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
   const curLightPos = useRef(new THREE.Vector3(6, 10, 6));
   const curFog = useRef(new THREE.Color('#bae6fd'));
   const curMie = useRef(1.0);
+  const curHaze = useRef(0.4);
   const curDirectInt = useRef(1.6);
   const curAmbInt = useRef(0.5);
   const curHemiInt = useRef(0.8);
@@ -153,6 +160,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
           uSunDir: { value: new THREE.Vector3(-0.35, 0.25, -0.9) },
           uSunColor: { value: new THREE.Color('#fffbeb') },
           uMieStrength: { value: 1.0 },
+          uHaze: { value: 0.4 },
         },
         vertexShader: SKY_VERT,
         fragmentShader: SKY_FRAG,
@@ -162,12 +170,12 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
   const seeds = useMemo<CloudSeed[]>(() => {
     const out: CloudSeed[] = [];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 34; i++) {
       const a = (i * 2.39996) % (Math.PI * 2);
       const r = 4.2 + ((i * 5) % 12) * 1.4;
       out.push({
         x: Math.cos(a) * r - 3.5,
-        y: 5.8 + (i % 4) * 1.1,
+        y: 5.7 + (i % 4) * 1.15,
         z: Math.sin(a) * r - 7.5,
         scale: 3.1 + (i % 5) * 1.05,
         layer: i % 3,
@@ -178,19 +186,19 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
   const shadowSeeds = useMemo(
     () => [
-      { x: -3.5, z: -1.5, s: 5.5 },
-      { x: 1.5, z: 0.2, s: 6.2 },
-      { x: -0.5, z: 2.2, s: 4.8 },
+      { x: -3.5, z: -1.5, s: 5.6 },
+      { x: 1.5, z: 0.2, s: 6.4 },
+      { x: -0.5, z: 2.2, s: 4.9 },
     ],
     []
   );
 
   const starsGeom = useMemo(() => {
-    const pos = new Float32Array(320 * 3);
-    for (let i = 0; i < 320; i++) {
+    const pos = new Float32Array(360 * 3);
+    for (let i = 0; i < 360; i++) {
       const u = ((i * 0.6180339887) % 1) * Math.PI * 2;
-      const v = Math.acos(0.12 + ((i * 0.381966) % 0.88));
-      const rad = 42;
+      const v = Math.acos(0.1 + ((i * 0.381966) % 0.9));
+      const rad = 43;
       pos[i * 3] = rad * Math.sin(v) * Math.cos(u);
       pos[i * 3 + 1] = rad * Math.cos(v);
       pos[i * 3 + 2] = rad * Math.sin(v) * Math.sin(u);
@@ -205,13 +213,24 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     const pos = new Float32Array(cnt * 3);
     for (let i = 0; i < cnt; i++) {
       pos[i * 3] = (((i * 73) % 1000) / 1000 - 0.5) * 20;
-      pos[i * 3 + 1] = ((i * 197) % 1000) / 1000 * 11;
+      pos[i * 3 + 1] = (((i * 197) % 1000) / 1000) * 11;
       pos[i * 3 + 2] = (((i * 313) % 1000) / 1000 - 0.5) * 16;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     return g;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      cloudTex.dispose();
+      sunGlowTex.dispose();
+      shadowBlobTex.dispose();
+      skyMat.dispose();
+      starsGeom.dispose();
+      rainGeom.dispose();
+    };
+  }, [cloudTex, sunGlowTex, shadowBlobTex, skyMat, starsGeom, rainGeom]);
 
   const cloudFrac = Math.max(0, Math.min(1, cloudCoveragePct / 100));
   const sky = computeSkyColors(elevationDeg, cloudFrac, cloudDensity, darkUi);
@@ -237,24 +256,31 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
       return new THREE.Vector3(7.5, 9.0, 9.5);
     }
     const safeY = Math.max(0.35, targetSunDir.y + 0.18);
-    return new THREE.Vector3(targetSunDir.x * 1.1, safeY, -targetSunDir.z * 0.5 + 0.55).normalize().multiplyScalar(14);
+    return new THREE.Vector3(targetSunDir.x * 1.1, safeY, -targetSunDir.z * 0.5 + 0.55)
+      .normalize()
+      .multiplyScalar(14);
   }, [targetSunDir, elevationDeg]);
 
   const irrFactor = Math.max(0.22, Math.min(1.2, irradianceWm2 > 1 ? irradianceWm2 / 800 : sky.dayT));
   const targetDirectInt =
     elevationDeg <= -2
       ? 1.05
-      : Math.max(0.55, (2.15 * sky.dayT + 0.72 * sky.goldenT) * (1 - sky.overcast * 0.62) * (0.58 + 0.42 * irrFactor));
-  const targetAmbInt = sky.nightT > 0.45 ? 0.68 : 0.46 + sky.overcast * 0.24;
-  const targetHemiInt = sky.nightT > 0.45 ? 0.92 : 0.82;
-  const targetFogCol = sky.horizon.clone().lerp(new THREE.Color(darkUi ? '#17253e' : '#dbeafe'), 0.22);
+      : Math.max(
+          0.55,
+          (2.25 * sky.dayT + 0.78 * sky.goldenT) *
+            (1 - sky.overcast * 0.62) *
+            (0.58 + 0.42 * irrFactor)
+        );
+  const targetAmbInt = sky.nightT > 0.45 ? 0.64 : 0.44 + sky.overcast * 0.24;
+  const targetHemiInt = sky.nightT > 0.45 ? 0.90 : 0.84;
+  const targetFogCol = sky.horizon.clone().lerp(new THREE.Color(darkUi ? '#13223b' : '#dbeafe'), 0.22);
 
   const activeClouds = Math.round(cloudFrac * seeds.length);
   const cloudTint = useMemo(() => {
     const c = new THREE.Color(sky.isStorm ? '#475569' : '#ffffff');
     c.lerp(new THREE.Color(sky.isStorm ? '#1e293b' : '#94a3b8'), Math.min(0.84, cloudDensity * 0.62));
-    if (sky.goldenT > 0.12 && !sky.isStorm) c.lerp(new THREE.Color('#fed7aa'), sky.goldenT * 0.52);
-    if (sky.nightT > 0.15) c.lerp(new THREE.Color('#334155'), sky.nightT * 0.75);
+    if (sky.goldenT > 0.12 && !sky.isStorm) c.lerp(new THREE.Color('#fed7aa'), sky.goldenT * 0.54);
+    if (sky.nightT > 0.15) c.lerp(new THREE.Color('#334155'), sky.nightT * 0.78);
     return c;
   }, [cloudDensity, sky.goldenT, sky.isStorm, sky.nightT]);
 
@@ -270,9 +296,21 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     curLightPos.current.lerp(targetLightPos, lerpK);
     curFog.current.lerp(targetFogCol, lerpK);
     curMie.current = THREE.MathUtils.lerp(curMie.current, sky.mie, lerpK);
+    curHaze.current = THREE.MathUtils.lerp(curHaze.current, sky.haze, lerpK);
     curDirectInt.current = THREE.MathUtils.lerp(curDirectInt.current, targetDirectInt, lerpK);
     curAmbInt.current = THREE.MathUtils.lerp(curAmbInt.current, targetAmbInt, lerpK);
     curHemiInt.current = THREE.MathUtils.lerp(curHemiInt.current, targetHemiInt, lerpK);
+
+    if (sky.isStorm && !reducedMotion) {
+      flashTimer.current -= delta;
+      if (flashTimer.current <= 0) {
+        flashLevel.current = 1.6;
+        flashTimer.current = 6.5 + Math.random() * 9;
+      }
+      flashLevel.current = Math.max(0, flashLevel.current - delta * 6.5);
+    } else {
+      flashLevel.current = 0;
+    }
 
     skyMat.uniforms.uZenith.value.copy(curZenith.current);
     skyMat.uniforms.uHorizon.value.copy(curHorizon.current);
@@ -280,12 +318,13 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     skyMat.uniforms.uSunDir.value.copy(curSunDir.current);
     skyMat.uniforms.uSunColor.value.copy(curSunCol.current);
     skyMat.uniforms.uMieStrength.value = curMie.current;
+    skyMat.uniforms.uHaze.value = curHaze.current;
 
     if (sunGroupRef.current) {
       sunGroupRef.current.position.copy(curSunDir.current).multiplyScalar(24);
     }
     if (moonGroupRef.current) {
-      const targetMoonY = elevationDeg <= -2 ? 6.8 : -10.0;
+      const targetMoonY = elevationDeg <= -2 ? 7.0 : -10.0;
       moonGroupRef.current.position.y = THREE.MathUtils.lerp(moonGroupRef.current.position.y, targetMoonY, lerpK);
     }
     if (fogRef.current) {
@@ -347,17 +386,25 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
     if (sunLightRef.current) {
       sunLightRef.current.position.copy(curLightPos.current);
-      sunLightRef.current.intensity = curDirectInt.current * (1 - overhead * 0.22 * cloudDensity);
-      sunLightRef.current.color.lerp(sky.nightT > 0.45 ? new THREE.Color('#bfdbfe') : sky.sunColor, lerpK);
+      sunLightRef.current.intensity =
+        curDirectInt.current * (1 - overhead * 0.22 * cloudDensity) + flashLevel.current;
+      sunLightRef.current.color.lerp(
+        flashLevel.current > 0.2
+          ? new THREE.Color('#e0f2fe')
+          : sky.nightT > 0.45
+          ? new THREE.Color('#bfdbfe')
+          : sky.sunColor,
+        lerpK
+      );
     }
-    if (ambientRef.current) ambientRef.current.intensity = curAmbInt.current;
+    if (ambientRef.current) ambientRef.current.intensity = curAmbInt.current + flashLevel.current * 0.3;
     if (hemiRef.current) hemiRef.current.intensity = curHemiInt.current;
-    if (rimRef.current) rimRef.current.intensity = sky.nightT > 0.45 ? 0.78 : 0.42;
+    if (rimRef.current) rimRef.current.intensity = sky.nightT > 0.45 ? 0.85 : 0.44;
   });
 
   return (
     <group>
-      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), 20, 52]} />
+      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), 20, 54]} />
       <mesh material={skyMat} scale={[48, 48, 48]}>
         <sphereGeometry args={[1, 32, 20]} />
       </mesh>
@@ -373,29 +420,29 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
           <sphereGeometry args={[0.88, 24, 24]} />
           <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : sky.sunColor} toneMapped={false} />
         </mesh>
-        <sprite scale={[6.6, 6.6, 1]}>
+        <sprite scale={[6.8, 6.8, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color={sky.sunColor}
             transparent
-            opacity={Math.max(0.18, 0.82 - sky.overcast * 0.58)}
+            opacity={Math.max(0.18, 0.85 - sky.overcast * 0.58)}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
         </sprite>
       </group>
 
-      <group ref={moonGroupRef} position={[-12.5, elevationDeg <= -2 ? 6.8 : -10.0, -16.5]}>
+      <group ref={moonGroupRef} position={[-12.5, elevationDeg <= -2 ? 7.0 : -10.0, -16.5]}>
         <mesh>
-          <sphereGeometry args={[1.05, 20, 20]} />
+          <sphereGeometry args={[1.02, 20, 20]} />
           <meshBasicMaterial color="#e2e8f0" toneMapped={false} />
         </mesh>
-        <sprite scale={[6.0, 6.0, 1]}>
+        <sprite scale={[5.8, 5.8, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color="#93c5fd"
             transparent
-            opacity={0.48}
+            opacity={0.46}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
@@ -436,7 +483,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
           <meshBasicMaterial
             map={shadowBlobTex}
             transparent
-            opacity={Math.min(0.45, cloudFrac * cloudDensity * 0.55)}
+            opacity={Math.min(0.42, cloudFrac * cloudDensity * 0.52)}
             depthWrite={false}
           />
         </mesh>
@@ -444,7 +491,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
       {sky.isStorm && (
         <points ref={rainRef} geometry={rainGeom}>
-          <pointsMaterial color="#bae6fd" size={0.14} transparent opacity={0.72} depthWrite={false} />
+          <pointsMaterial color="#bae6fd" size={0.14} transparent opacity={0.74} depthWrite={false} />
         </points>
       )}
 
@@ -457,7 +504,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
         <group key={`lamp-${idx}`} position={[lx, -0.32, lz]}>
           <mesh position={[0, 0.58, 0]} castShadow>
             <cylinderGeometry args={[0.04, 0.06, 1.16, 8]} />
-            <meshStandardMaterial color="#334155" metalness={0.7} roughness={0.35} />
+            <meshStandardMaterial color="#334155" metalness={0.72} roughness={0.35} />
           </mesh>
           <mesh position={[0, 1.2, 0]}>
             <cylinderGeometry args={[0.09, 0.09, 0.16, 10]} />
@@ -469,7 +516,7 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
             />
           </mesh>
           {lampOn && (
-            <pointLight position={[0, 1.35, 0]} color="#fed7aa" intensity={4.2} distance={8.5} decay={2} />
+            <pointLight position={[0, 1.35, 0]} color="#fed7aa" intensity={4.6} distance={9.0} decay={2} />
           )}
         </group>
       ))}
@@ -493,13 +540,13 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
         shadow-mapSize-height={1024}
         shadow-camera-near={1}
         shadow-camera-far={34}
-        shadow-camera-left={-9}
-        shadow-camera-right={9}
-        shadow-camera-top={9}
-        shadow-camera-bottom={-9}
+        shadow-camera-left={-9.5}
+        shadow-camera-right={9.5}
+        shadow-camera-top={9.5}
+        shadow-camera-bottom={-9.5}
         shadow-bias={-0.0005}
       />
-      <directionalLight ref={rimRef} position={[-10, 7, -8]} intensity={lampOn ? 0.78 : 0.42} color="#38bdf8" />
+      <directionalLight ref={rimRef} position={[-10, 7, -8]} intensity={lampOn ? 0.85 : 0.44} color="#38bdf8" />
     </group>
   );
 };

@@ -60,7 +60,7 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, me
 
   const renderTable = (title: string, rows: ParamRow[]) => (
     <div className="panel-elevated p-3 overflow-x-auto">
-      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">{title}</div>
+      <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400 mb-2">{title}</div>
       <table className="w-full text-[11px]">
         <thead>
           <tr className="border-b border-slate-500/20 text-slate-400 text-left">
@@ -72,7 +72,7 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, me
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.name} className="border-b border-slate-500/10 last:border-0">
+            <tr key={r.name} className="border-b border-slate-500/10 last:border-0 hover:bg-slate-500/5">
               <td className="py-1.5 pr-2 text-slate-700 dark:text-slate-200">{r.name}</td>
               <td className={`py-1.5 pr-2 font-mono tabular-nums ${r.value === 'Unavailable' ? 'text-slate-400 italic' : 'font-medium'}`}>
                 {r.value}
@@ -90,9 +90,9 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, me
     <div className="panel p-4 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Database className="w-4 h-4 text-cyan-500" />
+          <Database className="w-4 h-4 text-cyan-400" />
           <div>
-            <h2 className="text-sm font-semibold">Simulation Parameters (Inputs &amp; Outputs)</h2>
+            <h2 className="text-sm font-display font-semibold">Simulation Parameters (Inputs &amp; Outputs)</h2>
             <p className="text-[11px] text-slate-400">
               Sign convention: N = Load − PV · B &gt; 0 Discharge · G = N − B (+Import) · Missing values show Unavailable.
             </p>

@@ -73,9 +73,9 @@ export const EnvironmentPanel: React.FC<Props> = ({
     <div className="panel p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sliders className="w-4 h-4 text-amber-500" />
+          <Sliders className="w-4 h-4 text-amber-400" />
           <div>
-            <h2 className="text-sm font-semibold">Environment Controls</h2>
+            <h2 className="text-sm font-display font-semibold">Environment Controls</h2>
             <p className="text-[11px] text-slate-400">
               {isReplayMode
                 ? 'Active run is historical NIST replay (read-only). Applying creates a new synthetic scenario run.'
@@ -84,7 +84,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
           </div>
         </div>
 
-        <label className="flex items-center gap-2 px-2.5 py-1 rounded-md border border-slate-400/30 bg-slate-500/5 text-[11px] font-mono cursor-pointer">
+        <label className="flex items-center gap-2 px-2.5 py-1 rounded-md panel-elevated text-[11px] font-mono cursor-pointer">
           <Eye className="w-3.5 h-3.5 text-cyan-400" />
           <input
             type="checkbox"
@@ -102,7 +102,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
             key={p.key}
             type="button"
             onClick={() => onChange({ ...env, ...p.patch, visualPreview: true })}
-            className="px-2.5 py-1 rounded-md border border-slate-400/30 text-[11px] font-mono hover:bg-amber-500/15 hover:border-amber-500/40 transition"
+            className="px-2.5 py-1 rounded-md ss-btn-ghost text-[11px] font-mono hover:border-amber-500/45"
           >
             {p.label}
           </button>
@@ -112,12 +112,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs">
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Time of Day (HH:MM UTC)</span>
-          <input
-            type="time"
-            value={env.timeOfDay}
-            onChange={(e) => set('timeOfDay', e.target.value)}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="time" value={env.timeOfDay} onChange={(e) => set('timeOfDay', e.target.value)} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
@@ -134,7 +129,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
                 longitudeDeg: match ? match.longitude_deg : env.longitudeDeg,
               });
             }}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
+            className="w-full px-2 py-1.5 ss-input font-mono text-xs"
           >
             {locEntries.map(([k, v]) => (
               <option key={k} value={k}>{v.label}</option>
@@ -144,37 +139,17 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Latitude (°)</span>
-          <input
-            type="number"
-            min={-90}
-            max={90}
-            step={0.01}
-            value={env.latitudeDeg}
-            onChange={(e) => set('latitudeDeg', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={-90} max={90} step={0.01} value={env.latitudeDeg} onChange={(e) => set('latitudeDeg', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Longitude (°)</span>
-          <input
-            type="number"
-            min={-180}
-            max={180}
-            step={0.01}
-            value={env.longitudeDeg}
-            onChange={(e) => set('longitudeDeg', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={-180} max={180} step={0.01} value={env.longitudeDeg} onChange={(e) => set('longitudeDeg', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Irradiance Source</span>
-          <select
-            value={env.irradianceMode}
-            onChange={(e) => set('irradianceMode', e.target.value as 'auto' | 'manual')}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          >
+          <select value={env.irradianceMode} onChange={(e) => set('irradianceMode', e.target.value as 'auto' | 'manual')} className="w-full px-2 py-1.5 ss-input font-mono text-xs">
             <option value="auto">Auto (Solar + Cloud Model)</option>
             <option value="manual">Manual Override (W/m²)</option>
           </select>
@@ -182,62 +157,27 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Irradiance (W/m²)</span>
-          <input
-            type="number"
-            min={0}
-            max={1400}
-            disabled={env.irradianceMode === 'auto'}
-            value={env.irradianceWm2}
-            onChange={(e) => set('irradianceWm2', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs disabled:opacity-45"
-          />
+          <input type="number" min={0} max={1400} disabled={env.irradianceMode === 'auto'} value={env.irradianceWm2} onChange={(e) => set('irradianceWm2', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Cloud Coverage ({env.cloudCoveragePct.toFixed(0)}%)</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={env.cloudCoveragePct}
-            onChange={(e) => set('cloudCoveragePct', Number(e.target.value))}
-            className="w-full accent-sky-500 mt-1.5"
-          />
+          <input type="range" min={0} max={100} value={env.cloudCoveragePct} onChange={(e) => set('cloudCoveragePct', Number(e.target.value))} className="w-full mt-2" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Cloud Density ({env.cloudDensity.toFixed(2)})</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={env.cloudDensity}
-            onChange={(e) => set('cloudDensity', Number(e.target.value))}
-            className="w-full accent-slate-500 mt-1.5"
-          />
+          <input type="range" min={0} max={1} step={0.05} value={env.cloudDensity} onChange={(e) => set('cloudDensity', Number(e.target.value))} className="w-full mt-2" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Wind Speed ({env.windSpeedMs.toFixed(1)} m/s)</span>
-          <input
-            type="range"
-            min={0}
-            max={25}
-            step={0.5}
-            value={env.windSpeedMs}
-            onChange={(e) => set('windSpeedMs', Number(e.target.value))}
-            className="w-full accent-cyan-500 mt-1.5"
-          />
+          <input type="range" min={0} max={25} step={0.5} value={env.windSpeedMs} onChange={(e) => set('windSpeedMs', Number(e.target.value))} className="w-full mt-2" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Wind Direction (°)</span>
-          <select
-            value={env.windDirectionDeg}
-            onChange={(e) => set('windDirectionDeg', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          >
+          <select value={env.windDirectionDeg} onChange={(e) => set('windDirectionDeg', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs">
             <option value={0}>N (0°)</option>
             <option value={45}>NE (45°)</option>
             <option value={90}>E (90°)</option>
@@ -251,39 +191,17 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Ambient Temp (°C)</span>
-          <input
-            type="number"
-            min={-30}
-            max={55}
-            value={env.ambientTempC}
-            onChange={(e) => set('ambientTempC', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={-30} max={55} value={env.ambientTempC} onChange={(e) => set('ambientTempC', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">PV Capacity (W)</span>
-          <input
-            type="number"
-            min={50}
-            max={50000}
-            step={10}
-            value={env.pvCapacityW}
-            onChange={(e) => set('pvCapacityW', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={50} max={50000} step={10} value={env.pvCapacityW} onChange={(e) => set('pvCapacityW', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Initial SOC ({env.initialSocPct}%)</span>
-          <input
-            type="range"
-            min={15}
-            max={85}
-            value={env.initialSocPct}
-            onChange={(e) => set('initialSocPct', Number(e.target.value))}
-            className="w-full accent-emerald-500 mt-1.5"
-          />
+          <input type="range" min={15} max={85} value={env.initialSocPct} onChange={(e) => set('initialSocPct', Number(e.target.value))} className="w-full mt-2" />
         </label>
 
         <label className="space-y-1">
@@ -294,7 +212,7 @@ export const EnvironmentPanel: React.FC<Props> = ({
               const v = e.target.value;
               set('baseLoadW', v === 'commercial' ? 360 : v === 'light' ? 95 : 180);
             }}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
+            className="w-full px-2 py-1.5 ss-input font-mono text-xs"
           >
             <option value="light">Light Residential (~95 W base)</option>
             <option value="residential">Dual-Peak Building (~180 W base)</option>
@@ -304,37 +222,17 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Base Load (W)</span>
-          <input
-            type="number"
-            min={10}
-            max={10000}
-            step={10}
-            value={env.baseLoadW}
-            onChange={(e) => set('baseLoadW', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={10} max={10000} step={10} value={env.baseLoadW} onChange={(e) => set('baseLoadW', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Grid Ramp Limit (W/min)</span>
-          <input
-            type="number"
-            min={0}
-            max={5000}
-            step={5}
-            value={env.rampLimitWPerMin}
-            onChange={(e) => set('rampLimitWPerMin', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          />
+          <input type="number" min={0} max={5000} step={5} value={env.rampLimitWPerMin} onChange={(e) => set('rampLimitWPerMin', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Live Stream Delay (ms/step)</span>
-          <select
-            value={env.replayDelayMs}
-            onChange={(e) => set('replayDelayMs', Number(e.target.value))}
-            className="w-full px-2 py-1.5 rounded-md border border-slate-400/35 bg-white dark:bg-slate-900 font-mono text-xs"
-          >
+          <select value={env.replayDelayMs} onChange={(e) => set('replayDelayMs', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs">
             <option value={0}>Fast (0 ms)</option>
             <option value={40}>25 step/s (40 ms)</option>
             <option value={100}>10 step/s (100 ms)</option>
@@ -350,14 +248,14 @@ export const EnvironmentPanel: React.FC<Props> = ({
             type="button"
             disabled={launching}
             onClick={onApplyRun}
-            className="px-3.5 py-2 rounded-md bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition disabled:opacity-50 flex items-center gap-1.5"
+            className="px-4 py-2 rounded-md ss-btn-primary font-semibold text-xs disabled:opacity-50 flex items-center gap-1.5"
           >
             <Play className="w-3.5 h-3.5" /> {launching ? 'Starting Stream...' : 'Apply & Stream Run'}
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="px-3 py-2 rounded-md border border-slate-400/35 text-xs font-medium hover:bg-slate-500/10 flex items-center gap-1"
+            className="px-3 py-2 rounded-md ss-btn-ghost text-xs font-medium flex items-center gap-1"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </button>
@@ -365,29 +263,17 @@ export const EnvironmentPanel: React.FC<Props> = ({
 
         <div className="flex items-center gap-1.5">
           {isLiveRunning && !isPaused && (
-            <button
-              type="button"
-              onClick={onPause}
-              className="px-2.5 py-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 text-cyan-400 text-[11px] font-mono flex items-center gap-1"
-            >
+            <button type="button" onClick={onPause} className="px-2.5 py-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 text-cyan-400 text-[11px] font-mono flex items-center gap-1">
               <Pause className="w-3 h-3" /> Pause
             </button>
           )}
           {isLiveRunning && isPaused && (
-            <button
-              type="button"
-              onClick={onResume}
-              className="px-2.5 py-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-[11px] font-mono flex items-center gap-1"
-            >
+            <button type="button" onClick={onResume} className="px-2.5 py-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 text-[11px] font-mono flex items-center gap-1">
               <Play className="w-3 h-3" /> Resume
             </button>
           )}
           {isLiveRunning && (
-            <button
-              type="button"
-              onClick={onStop}
-              className="px-2.5 py-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 text-rose-400 text-[11px] font-mono flex items-center gap-1"
-            >
+            <button type="button" onClick={onStop} className="px-2.5 py-1.5 rounded-md border border-rose-500/40 bg-rose-500/15 text-rose-400 text-[11px] font-mono flex items-center gap-1">
               <Square className="w-3 h-3" /> Stop
             </button>
           )}

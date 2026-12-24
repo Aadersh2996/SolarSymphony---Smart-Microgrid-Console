@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -59,7 +59,7 @@ function makeAsphaltRoadTexture(): THREE.CanvasTexture {
   for (let i = 0; i < 4200; i++) {
     const x = (i * 53) % 256;
     const y = (i * 197 + Math.floor(i / 5) * 23) % 512;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(15,23,42,0.12)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(15,23,42,0.13)';
     ctx.fillRect(x, y, 2, 2);
   }
 
@@ -131,6 +131,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
   const nightT = Math.max(0, Math.min(1, (-elevationDeg + 2) / 10));
   const goldenT = Math.max(0, 1 - Math.abs(elevationDeg - 7) / 14);
   const insectsActive = elevationDeg > -1 && !isStorm;
+  const bollardsOn = elevationDeg < 7;
 
   const groundTint = useMemo(() => {
     const c = new THREE.Color('#27433a').lerp(new THREE.Color('#86b86f'), dayT * 0.88 + 0.12);
@@ -163,14 +164,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
       [11.6, 4.2, 1.2, 'pine'],
     ];
     placements.forEach(([x, z, scale, kind], i) => {
-      list.push({
-        x,
-        z,
-        scale,
-        kind,
-        color: palette[i % palette.length],
-        phase: i * 0.77,
-      });
+      list.push({ x, z, scale, kind, color: palette[i % palette.length], phase: i * 0.77 });
     });
     return list;
   }, []);
@@ -188,7 +182,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
     const list: FlowerSpec[] = [];
     patches.forEach(([px, pz], i) => {
       for (let k = 0; k < 2; k++) {
-        const ang = (i * 2.1 + k * 2.7);
+        const ang = i * 2.1 + k * 2.7;
         const rad = 0.25 + k * 0.22;
         list.push({
           x: px + Math.cos(ang) * rad,
@@ -241,6 +235,14 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     return g;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      roadTex.dispose();
+      grassTex.dispose();
+      fireflyGeom.dispose();
+    };
+  }, [roadTex, grassTex, fireflyGeom]);
 
   const hills = useMemo(
     () => [
@@ -334,8 +336,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
     }
 
     if (fireflyRef.current && !reducedMotion) {
-      const arr = (fireflyRef.current.geometry.attributes.position as THREE.BufferAttribute)
-        .array as Float32Array;
+      const arr = (fireflyRef.current.geometry.attributes.position as THREE.BufferAttribute).array as Float32Array;
       for (let i = 0; i < arr.length; i += 3) {
         arr[i + 1] += Math.sin(t * 1.4 + i) * delta * 0.08;
       }
@@ -347,12 +348,7 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.58, 0]} receiveShadow>
         <circleGeometry args={[56, 56]} />
-        <meshStandardMaterial
-          map={grassTex}
-          color={groundTint}
-          roughness={0.95}
-          metalness={0.02}
-        />
+        <meshStandardMaterial map={grassTex} color={groundTint} roughness={0.95} metalness={0.02} />
       </mesh>
 
       {hills.map((h, i) => (
@@ -379,6 +375,26 @@ export const NatureEnvironment: React.FC<NatureProps> = ({
           <planeGeometry args={[2.35, 36]} />
           <meshStandardMaterial map={roadTex} roughness={0.88} />
         </mesh>
+        {[
+          [-1.58, 5.2], [1.58, 5.2],
+          [-1.58, 8.6], [1.58, 8.6],
+        ].map(([bx, bz], i) => (
+          <group key={`bollard-${i}`} position={[bx, 0, bz]}>
+            <mesh position={[0, 0.28, 0]} castShadow>
+              <cylinderGeometry args={[0.04, 0.05, 0.56, 8]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 0.58, 0]}>
+              <cylinderGeometry args={[0.045, 0.045, 0.08, 8]} />
+              <meshStandardMaterial
+                color={bollardsOn ? '#fef3c7' : '#64748b'}
+                emissive={bollardsOn ? '#fde68a' : '#000000'}
+                emissiveIntensity={bollardsOn ? 2.1 : 0}
+                toneMapped={false}
+              />
+            </mesh>
+          </group>
+        ))}
       </group>
 
       {trees.map((tr, i) => (

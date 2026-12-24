@@ -1,5 +1,7 @@
 import React from 'react';
-import { MicrogridScene3D } from '../scene/MicrogridScene3D';
+import { Sun, BatteryCharging, Building2, UtilityPole, Activity } from 'lucide-react';
+import { MicrogridScene3D, type CameraPreset } from '../scene/MicrogridScene3D';
+import { SectionHeader } from '../components/UI';
 import type { EnvironmentSettings, StepRow } from '../services/types';
 
 interface Props {
@@ -11,8 +13,17 @@ interface Props {
   onQuickWeather?: (presetKey: string) => void;
 }
 
+const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<any> }[] = [
+  { id: 'pv', preset: 'solar', label: 'Solar PV', icon: Sun },
+  { id: 'battery', preset: 'battery', label: 'BESS Storage', icon: BatteryCharging },
+  { id: 'load', preset: 'building', label: 'Building Load', icon: Building2 },
+  { id: 'grid', preset: 'grid', label: 'Grid Tie', icon: UtilityPole },
+  { id: 'bus', preset: 'overview', label: 'Smart Bus', icon: Activity },
+];
+
 export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather }) => {
   const [node, setNode] = React.useState<string>('pv');
+  const [preset, setPreset] = React.useState<CameraPreset>('overview');
 
   const inspectorDetails: Record<string, { title: string; rows: [string, string][] }> = {
     pv: {
@@ -67,42 +78,71 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, e
   const info = inspectorDetails[node] || inspectorDetails.pv;
 
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <div className="xl:col-span-8 h-[600px]">
-        <MicrogridScene3D
-          step={step}
-          selectedNode={node}
-          onSelectNode={setNode}
-          dark={dark}
-          reducedMotion={reducedMotion}
-          env={env}
-          onQuickWeather={onQuickWeather}
-        />
-      </div>
-      <div className="xl:col-span-4 space-y-4">
-        <div className="panel p-4">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400 mb-1">
-            Node Inspector
-          </div>
-          <h2 className="text-base font-semibold mb-3">{info.title}</h2>
-          <div className="space-y-2">
-            {info.rows.map(([k, v]) => (
-              <div key={k} className="panel-elevated p-2.5 flex flex-col">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400">{k}</span>
-                <span className="font-mono text-xs tabular-nums mt-0.5 break-all">{v}</span>
-              </div>
+    <div className="space-y-4">
+      <SectionHeader
+        eyebrow="Interactive Digital Twin · Simulated Plant"
+        title="Live Energy Scene & Infrastructure Inspector"
+        subtitle="Select any asset card or click directly in the 3D viewport to smoothly focus the camera and inspect live telemetry."
+        right={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {ASSETS.map(({ id, preset: p, label, icon: Icon }) => (
+              <button
+                key={id}
+                onClick={() => {
+                  setNode(id);
+                  setPreset(p);
+                }}
+                className={`px-2.5 py-1.5 rounded-md text-[11px] font-mono border flex items-center gap-1.5 transition ${
+                  node === id
+                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-400 font-semibold'
+                    : 'ss-btn-ghost'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
             ))}
           </div>
+        }
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-8 h-[610px]">
+          <MicrogridScene3D
+            step={step}
+            selectedNode={node}
+            onSelectNode={setNode}
+            dark={dark}
+            reducedMotion={reducedMotion}
+            env={env}
+            cameraPreset={preset}
+            onQuickWeather={onQuickWeather}
+          />
         </div>
-        <div className="panel p-4 text-xs text-slate-400 space-y-1.5">
-          <div className="font-semibold text-slate-900 dark:text-slate-100">Binding Sign Convention</div>
-          <div className="font-mono text-[11px]">N = load_w − pv_w</div>
-          <div className="font-mono text-[11px]">B &gt; 0 ⇒ Discharging into bus</div>
-          <div className="font-mono text-[11px]">B &lt; 0 ⇒ Charging from bus</div>
-          <div className="font-mono text-[11px]">G = N − B (&gt;0 import, &lt;0 export)</div>
-          <p className="text-[11px] pt-1">
-            Simulator-only visualisation. Grid exchange is simulated; not a validated physical digital twin.
-          </p>
+        <div className="xl:col-span-4 space-y-4">
+          <div className="panel p-4">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-amber-400 mb-1">
+              Asset Telemetry Inspector
+            </div>
+            <h2 className="text-base font-display font-semibold mb-3">{info.title}</h2>
+            <div className="space-y-2">
+              {info.rows.map(([k, v]) => (
+                <div key={k} className="panel-elevated p-2.5 flex flex-col">
+                  <span className="text-[9.5px] font-mono uppercase tracking-wider text-slate-400">{k}</span>
+                  <span className="font-mono text-xs tabular-nums mt-0.5 break-all">{v}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="panel p-4 text-xs text-slate-400 space-y-1.5">
+            <div className="font-display font-semibold text-slate-900 dark:text-slate-100">Binding Sign Convention</div>
+            <div className="font-mono text-[11px]">N = load_w − pv_w</div>
+            <div className="font-mono text-[11px]">B &gt; 0 ⇒ Discharging into bus</div>
+            <div className="font-mono text-[11px]">B &lt; 0 ⇒ Charging from bus</div>
+            <div className="font-mono text-[11px]">G = N − B (&gt;0 import, &lt;0 export)</div>
+            <p className="text-[11px] pt-1">
+              Simulator-only visualisation. Grid exchange is simulated; not a validated physical digital twin.
+            </p>
+          </div>
         </div>
       </div>
     </div>

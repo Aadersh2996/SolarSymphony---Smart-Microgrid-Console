@@ -16,45 +16,114 @@ interface KPICardProps {
   value: string;
   unit?: string;
   sub?: string;
+  delta?: string | null;
+  sparkline?: number[];
   icon: LucideIcon;
   tone?: 'amber' | 'cyan' | 'green' | 'sky' | 'rose' | 'slate';
+  liveDot?: boolean;
 }
 
-const TONES: Record<string, string> = {
-  amber: 'text-amber-400 bg-amber-500/10 border-amber-500/25',
-  cyan: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/25',
-  green: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
-  sky: 'text-sky-400 bg-sky-500/10 border-sky-500/25',
-  rose: 'text-rose-400 bg-rose-500/10 border-rose-500/25',
-  slate: 'text-slate-400 bg-slate-500/10 border-slate-500/25',
+const TONES: Record<string, { icon: string; stroke: string; fill: string; bar: string }> = {
+  amber: { icon: 'text-amber-400 bg-amber-500/12 border-amber-500/30', stroke: '#f59e0b', fill: 'rgba(245,158,11,0.16)', bar: 'bg-amber-500' },
+  cyan: { icon: 'text-cyan-400 bg-cyan-500/12 border-cyan-500/30', stroke: '#06b6d4', fill: 'rgba(6,182,212,0.15)', bar: 'bg-cyan-500' },
+  green: { icon: 'text-emerald-400 bg-emerald-500/12 border-emerald-500/30', stroke: '#10b981', fill: 'rgba(16,185,129,0.15)', bar: 'bg-emerald-500' },
+  sky: { icon: 'text-sky-400 bg-sky-500/12 border-sky-500/30', stroke: '#0284c7', fill: 'rgba(2,132,199,0.15)', bar: 'bg-sky-500' },
+  rose: { icon: 'text-rose-400 bg-rose-500/12 border-rose-500/30', stroke: '#f43f5e', fill: 'rgba(244,63,94,0.15)', bar: 'bg-rose-500' },
+  slate: { icon: 'text-slate-400 bg-slate-500/12 border-slate-500/30', stroke: '#64748b', fill: 'rgba(100,116,139,0.14)', bar: 'bg-slate-400' },
 };
 
-export const KPICard: React.FC<KPICardProps> = ({ label, value, unit, sub, icon: Icon, tone = 'slate' }) => (
-  <div className="panel p-3.5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-cyan-500/40">
-    <div className="flex items-center justify-between gap-2 mb-1.5">
-      <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">{label}</span>
-      <span className={`p-1.5 rounded-md border ${TONES[tone]}`}>
-        <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
+function Sparkline({ data, stroke, fill }: { data: number[]; stroke: string; fill: string }) {
+  if (!data || data.length < 2) return null;
+  const w = 120;
+  const h = 24;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const span = Math.max(1e-6, max - min);
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - 2 - ((v - min) / span) * (h - 5);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const area = `0,${h} ${pts.join(' ')} ${w},${h}`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-6 mt-1.5 overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={area} fill={fill} />
+      <polyline points={pts.join(' ')} fill="none" stroke={stroke} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export const KPICard: React.FC<KPICardProps> = ({
+  label,
+  value,
+  unit,
+  sub,
+  delta,
+  sparkline,
+  icon: Icon,
+  tone = 'slate',
+  liveDot = false,
+}) => {
+  const t = TONES[tone] || TONES.slate;
+  return (
+    <div className="panel p-3.5 flex flex-col justify-between hover:-translate-y-0.5 hover:border-cyan-500/35">
+      <div className={`absolute top-0 left-0 right-0 h-[2px] ${t.bar} opacity-65`} aria-hidden="true" />
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400 flex items-center gap-1.5">
+          {liveDot && <span className={`w-1.5 h-1.5 rounded-full ${t.bar} ss-live-dot`} />}
+          {label}
+        </span>
+        <span className={`p-1.5 rounded-md border ${t.icon}`}>
+          <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-1.5">
+        <div className="flex items-baseline gap-1 min-w-0">
+          <span className="text-[21px] font-display font-semibold tabular-nums tracking-tight leading-none truncate">
+            <AnimatedNumber value={value} />
+          </span>
+          {unit && <span className="text-[10px] font-mono text-slate-400 shrink-0">{unit}</span>}
+        </div>
+        {delta && (
+          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-500/10 border border-slate-500/20 text-slate-400 shrink-0 tabular-nums">
+            {delta}
+          </span>
+        )}
+      </div>
+      {sparkline && sparkline.length >= 2 && <Sparkline data={sparkline} stroke={t.stroke} fill={t.fill} />}
+      {sub && <div className="text-[10px] font-mono text-slate-400 mt-1 truncate">{sub}</div>}
     </div>
-    <div className="flex items-baseline gap-1">
-      <span className="text-xl font-mono font-semibold tabular-nums tracking-tight">
-        <AnimatedNumber value={value} />
-      </span>
-      {unit && <span className="text-[11px] font-mono text-slate-400">{unit}</span>}
+  );
+};
+
+export const SectionHeader: React.FC<{
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  right?: React.ReactNode;
+}> = ({ eyebrow, title, subtitle, right }) => (
+  <div className="panel p-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0">
+      {eyebrow && (
+        <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-amber-400 mb-0.5">
+          {eyebrow}
+        </div>
+      )}
+      <h1 className="text-lg font-display font-semibold tracking-tight">{title}</h1>
+      {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
     </div>
-    {sub && <div className="text-[10px] font-mono text-slate-400 mt-1 truncate">{sub}</div>}
+    {right && <div className="flex items-center gap-2 flex-wrap">{right}</div>}
   </div>
 );
 
 export const SourceChip: React.FC<{ kind: SourceKind }> = ({ kind }) => {
   const styles: Record<SourceKind, { label: string; cls: string }> = {
-    configured: { label: 'CONFIGURED', cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/30' },
-    override: { label: 'OVERRIDE', cls: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35' },
-    observed: { label: 'OBSERVED', cls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' },
-    forecast: { label: 'FORECAST', cls: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35' },
-    calculated: { label: 'CALCULATED', cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' },
-    visual: { label: 'VISUAL ONLY', cls: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35' },
+    configured: { label: 'CONFIGURED', cls: 'bg-slate-500/12 text-slate-600 dark:text-slate-300 border-slate-500/30' },
+    override: { label: 'OVERRIDE', cls: 'bg-amber-500/14 text-amber-700 dark:text-amber-300 border-amber-500/35' },
+    observed: { label: 'OBSERVED', cls: 'bg-cyan-500/14 text-cyan-700 dark:text-cyan-300 border-cyan-500/35' },
+    forecast: { label: 'FORECAST', cls: 'bg-indigo-500/14 text-indigo-700 dark:text-indigo-300 border-indigo-500/35' },
+    calculated: { label: 'CALCULATED', cls: 'bg-emerald-500/14 text-emerald-700 dark:text-emerald-300 border-emerald-500/35' },
+    visual: { label: 'VISUAL ONLY', cls: 'bg-violet-500/14 text-violet-700 dark:text-violet-300 border-violet-500/35' },
     unavailable: { label: 'UNAVAILABLE', cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
   };
   const s = styles[kind];
@@ -75,7 +144,7 @@ export const ModeBadge: React.FC<{ mode: string; connected: boolean }> = ({ mode
     );
   }
   const map: Record<string, { label: string; cls: string }> = {
-    replay: { label: 'HISTORICAL REPLAY · SIMULATED PLANT', cls: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400' },
+    replay: { label: 'HISTORICAL REPLAY · SIMULATED', cls: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-400' },
     scenario: { label: 'SYNTHETIC SCENARIO · SIMULATED', cls: 'border-amber-500/40 bg-amber-500/10 text-amber-400' },
     hil: { label: 'HIL · SIMULATED PLANT', cls: 'border-violet-500/40 bg-violet-500/10 text-violet-400' },
     physical: { label: 'PHYSICAL TELEMETRY', cls: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400' },
@@ -97,10 +166,18 @@ export const StreamPill: React.FC<{ status: string; wsState: string }> = ({ stat
     : paused
     ? 'border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
     : 'border-slate-500/30 bg-slate-500/10 text-slate-600 dark:text-slate-300';
-  const label = active ? 'LIVE STREAM' : paused ? 'PAUSED' : status === 'completed' ? 'COMPLETED' : wsState === 'reconnecting' ? 'RECONNECTING' : status.toUpperCase();
+  const label = active
+    ? 'LIVE STREAM'
+    : paused
+    ? 'PAUSED'
+    : status === 'completed'
+    ? 'COMPLETED'
+    : wsState === 'reconnecting'
+    ? 'RECONNECTING'
+    : status.toUpperCase();
   return (
     <span className={`hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[10px] font-mono font-semibold ${cls}`}>
-      <span className={`w-1.5 h-1.5 rounded-full bg-current ${active ? 'animate-pulse' : ''}`} />
+      <span className={`w-1.5 h-1.5 rounded-full bg-current ${active ? 'ss-live-dot' : ''}`} />
       {label}
     </span>
   );
@@ -118,7 +195,7 @@ export const ChartFrame: React.FC<{
   <div className="panel p-4 flex flex-col gap-2">
     <div className="flex items-start justify-between gap-2">
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold truncate">{title}</h2>
+        <h2 className="text-[13px] font-display font-semibold truncate">{title}</h2>
         {subtitle && <p className="text-[11px] text-slate-400 truncate">{subtitle}</p>}
       </div>
       <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -135,7 +212,10 @@ export const ChartFrame: React.FC<{
       </div>
     </div>
     {emptyMessage ? (
-      <div style={{ height }} className="flex items-center justify-center rounded-lg border border-dashed border-slate-400/30 bg-slate-500/5 text-xs font-mono text-slate-400 text-center px-4">
+      <div
+        style={{ height }}
+        className="flex items-center justify-center rounded-lg border border-dashed border-slate-400/30 bg-slate-500/5 text-xs font-mono text-slate-400 text-center px-4"
+      >
         {emptyMessage}
       </div>
     ) : (
@@ -150,7 +230,7 @@ export const EmptyState: React.FC<{ title: string; message: string; action?: Rea
   action,
 }) => (
   <div className="panel p-8 text-center flex flex-col items-center justify-center gap-2">
-    <div className="text-sm font-semibold">{title}</div>
+    <div className="text-sm font-display font-semibold">{title}</div>
     <p className="text-xs text-slate-400 max-w-md">{message}</p>
     {action && <div className="mt-2">{action}</div>}
   </div>

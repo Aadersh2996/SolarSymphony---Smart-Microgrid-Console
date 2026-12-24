@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Box,
@@ -18,8 +18,11 @@ import {
   Menu,
   X,
   CloudSun,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { cursorBus } from '../services/cursorBus';
 import type {
   EnvironmentSettings,
   HealthResponse,
@@ -44,22 +47,73 @@ import { ExperimentsPage } from '../features/ExperimentsPage';
 import { DataModelsPage } from '../features/DataModelsPage';
 import { SystemPage } from '../features/SystemPage';
 
-const NAV_ITEMS: { id: NavPage; label: string; icon: React.FC<any> }[] = [
-  { id: 'overview', label: 'Command Centre', icon: LayoutDashboard },
-  { id: 'scene', label: 'Live Energy Scene', icon: Box },
-  { id: 'forecast', label: 'Forecast Studio', icon: TrendingUp },
-  { id: 'control', label: 'Energy Control', icon: Gauge },
-  { id: 'simulator', label: 'Simulator / Twin', icon: Sliders },
-  { id: 'dr', label: 'Deficit & DR', icon: CalendarClock },
-  { id: 'faults', label: 'Fault Monitor', icon: ShieldAlert },
-  { id: 'experiments', label: 'Experiments', icon: BarChart3 },
-  { id: 'data', label: 'Data & Models', icon: Database },
-  { id: 'system', label: 'System / Hardware', icon: Cpu },
+interface NavGroup {
+  title: string;
+  items: { id: NavPage; label: string; icon: React.FC<any> }[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    title: 'Operations',
+    items: [
+      { id: 'overview', label: 'Command Centre', icon: LayoutDashboard },
+      { id: 'scene', label: 'Live Energy Scene', icon: Box },
+      { id: 'simulator', label: 'Simulator / Twin', icon: Sliders },
+    ],
+  },
+  {
+    title: 'Intelligence',
+    items: [
+      { id: 'forecast', label: 'Forecast Studio', icon: TrendingUp },
+      { id: 'control', label: 'Energy Control', icon: Gauge },
+      { id: 'dr', label: 'Deficit & DR', icon: CalendarClock },
+    ],
+  },
+  {
+    title: 'Reliability',
+    items: [{ id: 'faults', label: 'Fault Monitor', icon: ShieldAlert }],
+  },
+  {
+    title: 'Research & Platform',
+    items: [
+      { id: 'experiments', label: 'Experiments', icon: BarChart3 },
+      { id: 'data', label: 'Data & Models', icon: Database },
+      { id: 'system', label: 'System / Hardware', icon: Cpu },
+    ],
+  },
 ];
+
+const SolarBrandMark: React.FC = () => (
+  <svg width="26" height="26" viewBox="0 0 28 28" className="shrink-0" aria-hidden="true">
+    <defs>
+      <linearGradient id="ssLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#fbbf24" />
+        <stop offset="100%" stopColor="#06b6d4" />
+      </linearGradient>
+    </defs>
+    <circle cx="14" cy="14" r="11.5" fill="none" stroke="url(#ssLogoGrad)" strokeWidth="1.6" opacity="0.88" />
+    <circle cx="14" cy="14" r="7.2" fill="none" stroke="#f59e0b" strokeWidth="1.1" strokeDasharray="3 2.5" opacity="0.72" />
+    <circle cx="14" cy="14" r="3.4" fill="#f59e0b" />
+    <circle cx="22.8" cy="8.4" r="1.7" fill="#22d3ee" />
+  </svg>
+);
 
 export const App: React.FC = () => {
   const [page, setPage] = useState<NavPage>('overview');
-  const [dark, setDark] = useState<boolean>(false);
+  const [dark, setDark] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('solarsymphony-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+  const [compactNav, setCompactNav] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('solarsymphony-sidebar-compact') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [reducedMotion, setReducedMotion] = useState<boolean>(false);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [envDrawerOpen, setEnvDrawerOpen] = useState<boolean>(false);
@@ -88,7 +142,6 @@ export const App: React.FC = () => {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef<number>(0);
-  const mainRef = useRef<HTMLElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
   const sweepRef = useRef<HTMLDivElement | null>(null);
   const bgDarkRef = useRef<HTMLDivElement | null>(null);
@@ -96,7 +149,22 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
+    try {
+      localStorage.setItem('solarsymphony-theme', dark ? 'dark' : 'light');
+    } catch {
+    }
   }, [dark]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('solarsymphony-sidebar-compact', String(compactNav));
+    } catch {
+    }
+  }, [compactNav]);
+
+  useEffect(() => {
+    cursorBus.setLoading(launching);
+  }, [launching]);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -106,8 +174,8 @@ export const App: React.FC = () => {
     const yLight = bgLightRef.current ? gsap.quickTo(bgLightRef.current, 'y', { duration: 0.9, ease: 'power3.out' }) : null;
 
     const onMove = (e: MouseEvent) => {
-      const nx = (e.clientX / window.innerWidth - 0.5) * -18;
-      const ny = (e.clientY / window.innerHeight - 0.5) * -12;
+      const nx = (e.clientX / window.innerWidth - 0.5) * -16;
+      const ny = (e.clientY / window.innerHeight - 0.5) * -10;
       xDark?.(nx);
       yDark?.(ny);
       xLight?.(nx);
@@ -153,7 +221,7 @@ export const App: React.FC = () => {
           ],
         },
         {
-          duration: 620,
+          duration: 580,
           easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           pseudoElement: '::view-transition-new(root)',
         }
@@ -162,66 +230,27 @@ export const App: React.FC = () => {
   };
 
   useEffect(() => {
-    if (reducedMotion || !mainRef.current) return;
-    if (sweepRef.current) {
-      gsap.fromTo(
-        sweepRef.current,
-        { scaleX: 0, opacity: 1 },
-        {
-          scaleX: 1,
-          duration: 0.48,
-          ease: 'power3.out',
-          onComplete: () => {
-            if (sweepRef.current) {
-              gsap.to(sweepRef.current, { opacity: 0, duration: 0.32, ease: 'power1.out' });
-            }
-          },
-        }
-      );
-    }
-    const ctx = gsap.context(() => {
-      const panels = mainRef.current?.querySelectorAll('.panel') || [];
-      if (panels.length > 0) {
-        gsap.fromTo(
-          panels,
-          { y: 18, opacity: 0, scale: 0.986 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.52,
-            stagger: { amount: 0.24, from: 'start' },
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
+    if (reducedMotion || !sweepRef.current) return;
+    gsap.fromTo(
+      sweepRef.current,
+      { scaleX: 0, opacity: 1 },
+      {
+        scaleX: 1,
+        duration: 0.42,
+        ease: 'power3.out',
+        onComplete: () => {
+          if (sweepRef.current) {
+            gsap.to(sweepRef.current, { opacity: 0, duration: 0.28, ease: 'power1.out' });
           }
-        );
-      } else if (mainRef.current) {
-        gsap.fromTo(
-          mainRef.current,
-          { y: 14, opacity: 0.6 },
-          { y: 0, opacity: 1, duration: 0.38, ease: 'power2.out', clearProps: 'transform,opacity' }
-        );
+        },
       }
-    }, mainRef);
-    return () => ctx.revert();
+    );
   }, [page, reducedMotion]);
 
   useEffect(() => {
     if (envDrawerOpen && drawerRef.current && !reducedMotion) {
       const ctx = gsap.context(() => {
-        gsap.fromTo(
-          drawerRef.current,
-          { x: 56, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.36, ease: 'power3.out' }
-        );
-        const fields = drawerRef.current?.querySelectorAll('label') || [];
-        if (fields.length) {
-          gsap.fromTo(
-            fields,
-            { y: 10, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.32, stagger: 0.018, delay: 0.08, ease: 'power2.out', clearProps: 'transform,opacity' }
-          );
-        }
+        gsap.fromTo(drawerRef.current, { x: 48, opacity: 0 }, { x: 0, opacity: 1, duration: 0.32, ease: 'power3.out' });
       }, drawerRef);
       return () => ctx.revert();
     }
@@ -432,7 +461,7 @@ export const App: React.FC = () => {
   };
 
   const applyEnvRun = () => {
-    const startIso = `2026-06-01T${env.timeOfDay || '12:00'}:00+00:00`;
+    const startIso = `2026-06-01T${env.timeOfDay || '07:00'}:00+00:00`;
     setEnv((prev) => ({ ...prev, visualPreview: false }));
     handleLaunch(
       {
@@ -528,35 +557,45 @@ export const App: React.FC = () => {
       <div
         ref={bgDarkRef}
         className="app-bg-layer"
-        style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 1 : 0 }}
+        style={{ backgroundImage: "url('/bg-dark.jpg')", opacity: dark ? 0.92 : 0 }}
         aria-hidden="true"
       />
       <div
         ref={bgLightRef}
         className="app-bg-layer"
-        style={{ backgroundImage: "url('/bg-light.jpg')", opacity: dark ? 0 : 1 }}
+        style={{ backgroundImage: "url('/bg-light.jpg')", opacity: dark ? 0 : 0.92 }}
         aria-hidden="true"
       />
       <div className="app-bg-scrim" aria-hidden="true" />
 
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[2px] lg:hidden"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 sidebar-glass flex flex-col transition-transform lg:relative lg:z-20 lg:translate-x-0 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 sidebar-glass flex flex-col transition-[transform,width] duration-300 ease-out lg:relative lg:z-20 lg:translate-x-0 ${
+          compactNav ? 'lg:w-[72px]' : 'w-64'
+        } ${mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full'}`}
         aria-label="Primary navigation"
       >
-        <div className="p-4 border-b border-slate-500/25 flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-sm" />
-              <span className="font-bold tracking-tight text-base">SolarSymphony</span>
-            </div>
-            <div className="text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-0.5 uppercase">
-              Smart Microgrid Console
+        <div className={`p-3.5 border-b border-slate-500/20 flex items-center ${compactNav ? 'lg:justify-center' : 'justify-between'}`}>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <SolarBrandMark />
+            <div className={compactNav ? 'lg:hidden min-w-0' : 'min-w-0'}>
+              <div className="font-display font-bold tracking-tight text-[15px] leading-none truncate">
+                SolarSymphony
+              </div>
+              <div className="text-[9px] font-mono text-slate-600 dark:text-slate-400 mt-1 uppercase tracking-[0.14em] truncate">
+                Microgrid Console
+              </div>
             </div>
           </div>
           <button
-            className="lg:hidden p-1 rounded hover:bg-slate-500/10"
+            className="lg:hidden p-1 rounded hover:bg-slate-500/15"
             onClick={() => setMobileOpen(false)}
             aria-label="Close navigation menu"
           >
@@ -564,38 +603,69 @@ export const App: React.FC = () => {
           </button>
         </div>
 
-        <nav className="flex-1 p-2.5 space-y-0.5 overflow-y-auto">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => {
-                setPage(id);
-                setMobileOpen(false);
-              }}
-              className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                page === id
-                  ? 'text-amber-950 dark:text-amber-200 font-semibold'
-                  : 'text-slate-900 dark:text-slate-200 hover:bg-white/40 dark:hover:bg-slate-800/45 border border-transparent'
-              }`}
-              aria-current={page === id ? 'page' : undefined}
-            >
-              {page === id && (
-                <motion.span
-                  layoutId="active-nav-pill"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-amber-500/25 border border-amber-500/45 shadow-sm backdrop-blur-sm -z-0"
-                />
-              )}
-              <Icon className="relative z-10 w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="relative z-10">{label}</span>
-            </button>
+        <nav className="flex-1 px-2 py-2.5 space-y-3 overflow-y-auto">
+          {NAV_GROUPS.map((grp) => (
+            <div key={grp.title} className="space-y-0.5">
+              <div className={`px-2.5 pb-1 text-[9px] font-mono uppercase tracking-[0.15em] text-slate-500 dark:text-slate-400/80 ${compactNav ? 'lg:hidden' : ''}`}>
+                {grp.title}
+              </div>
+              {grp.items.map(({ id, label, icon: Icon }) => {
+                const active = page === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => {
+                      setPage(id);
+                      setMobileOpen(false);
+                    }}
+                    title={compactNav ? label : undefined}
+                    className={`group relative w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[12px] font-medium transition ${
+                      compactNav ? 'lg:justify-center' : ''
+                    } ${
+                      active
+                        ? 'text-amber-950 dark:text-amber-200 font-semibold'
+                        : 'text-slate-800 dark:text-slate-300 hover:bg-white/40 dark:hover:bg-slate-800/45 border border-transparent'
+                    }`}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="active-nav-pill"
+                        transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-amber-500/20 dark:bg-cyan-500/15 border border-amber-500/40 dark:border-cyan-400/35 shadow-sm -z-0"
+                      >
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-amber-500 dark:bg-cyan-400" />
+                      </motion.span>
+                    )}
+                    <Icon
+                      className={`relative z-10 w-4 h-4 shrink-0 transition-transform group-hover:scale-110 ${
+                        active ? 'text-amber-600 dark:text-cyan-300' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className={`relative z-10 truncate ${compactNav ? 'lg:hidden' : ''}`}>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
           ))}
         </nav>
 
-        <div className="p-3 border-t border-slate-500/25 bg-white/35 dark:bg-slate-950/35 text-[10px] font-mono text-slate-800 dark:text-slate-200 space-y-1">
-          <div>SIGN: B&gt;0 Discharge · G&gt;0 Import</div>
-          <div>RIG: 500 Wh · ±400 W · η=0.95/dir</div>
-          <div className="text-amber-900 dark:text-amber-300 font-semibold">ESP32 HIL: Offline (Not Validated)</div>
+        <div className="p-2.5 border-t border-slate-500/20 bg-white/30 dark:bg-slate-950/35 space-y-2">
+          <div className={`text-[9.5px] font-mono text-slate-700 dark:text-slate-300 space-y-0.5 ${compactNav ? 'lg:hidden' : ''}`}>
+            <div>SIGN: B&gt;0 Discharge · G&gt;0 Import</div>
+            <div>RIG: 500 Wh · ±400 W · η=0.95/dir</div>
+            <div className="text-amber-800 dark:text-amber-300 font-semibold">ESP32 HIL: Offline (Unvalidated)</div>
+          </div>
+          <button
+            onClick={() => setCompactNav((c) => !c)}
+            className="hidden lg:flex w-full items-center justify-center gap-1.5 py-1.5 rounded-md ss-btn-ghost text-[10px] font-mono"
+            title={compactNav ? 'Expand navigation rail' : 'Collapse navigation rail'}
+            aria-label={compactNav ? 'Expand navigation rail' : 'Collapse navigation rail'}
+          >
+            {compactNav ? <PanelLeftOpen className="w-3.5 h-3.5" /> : <PanelLeftClose className="w-3.5 h-3.5" />}
+            {!compactNav && <span>Compact Rail</span>}
+          </button>
         </div>
       </aside>
 
@@ -603,7 +673,7 @@ export const App: React.FC = () => {
         <header className="sticky top-0 z-30 h-14 px-4 header-glass flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
-              className="lg:hidden p-1.5 rounded border border-slate-500/30"
+              className="lg:hidden p-1.5 rounded-md ss-btn-ghost"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
             >
@@ -620,7 +690,7 @@ export const App: React.FC = () => {
                   setWsState('idle');
                   setActiveRunId(e.target.value);
                 }}
-                className="hidden sm:block max-w-[240px] px-2.5 py-1 rounded-md border border-slate-500/40 bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 text-[11px] font-mono truncate focus:ring-1 focus:ring-cyan-400"
+                className="hidden sm:block max-w-[250px] px-2.5 py-1 ss-input text-[11px] font-mono truncate"
                 aria-label="Select simulation run"
               >
                 {(() => {
@@ -653,10 +723,10 @@ export const App: React.FC = () => {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => setEnvDrawerOpen((o) => !o)}
-              className={`px-2.5 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
+              className={`px-2.5 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
                 envDrawerOpen
-                  ? 'border-amber-500/60 bg-amber-500/25 text-amber-900 dark:text-amber-300 font-semibold'
-                  : 'border-amber-500/40 bg-white/45 dark:bg-slate-900/45 text-amber-900 dark:text-amber-300 hover:bg-amber-500/20'
+                  ? 'border-amber-500/60 bg-amber-500/22 text-amber-900 dark:text-amber-300 font-semibold'
+                  : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-300 hover:bg-amber-500/20'
               }`}
               title="Open Environment & Weather Controls"
               aria-label="Open Environment Controls"
@@ -666,10 +736,10 @@ export const App: React.FC = () => {
             </button>
             <button
               onClick={() => setReducedMotion((m) => !m)}
-              className={`px-2 py-1 rounded-md border text-[11px] font-mono flex items-center gap-1 transition ${
+              className={`px-2 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1 transition ${
                 reducedMotion
                   ? 'border-cyan-500/50 bg-cyan-500/20 text-cyan-800 dark:text-cyan-300'
-                  : 'border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60'
+                  : 'ss-btn-ghost'
               }`}
               title="Toggle reduced motion"
               aria-label="Toggle reduced motion"
@@ -679,25 +749,25 @@ export const App: React.FC = () => {
             </button>
             <button
               onClick={toggleTheme}
-              className="p-1.5 rounded-md border border-slate-500/35 bg-white/40 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition active:scale-90"
+              className="p-1.5 rounded-md ss-btn-ghost active:scale-90"
               title="Toggle dark/light theme"
               aria-label="Toggle dark/light theme"
             >
-              {dark ? <SunMedium className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {dark ? <SunMedium className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-slate-700" />}
             </button>
           </div>
         </header>
 
         {envDrawerOpen && (
-          <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/35 backdrop-blur-[2px]">
-            <div ref={drawerRef} className="w-full max-w-2xl h-full overflow-y-auto p-4 bg-slate-100/95 dark:bg-slate-950/92 border-l border-slate-500/25 shadow-2xl space-y-3">
+          <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[3px]">
+            <div ref={drawerRef} className="w-full max-w-2xl h-full overflow-y-auto p-4 bg-slate-100/95 dark:bg-[#070d18]/95 border-l border-slate-500/25 shadow-2xl space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold">
+                <div className="text-xs font-mono uppercase tracking-[0.14em] text-amber-600 dark:text-amber-400 font-semibold">
                   Environment &amp; Weather Drawer
                 </div>
                 <button
                   onClick={() => setEnvDrawerOpen(false)}
-                  className="p-1.5 rounded-md border border-slate-500/30 hover:bg-slate-500/15"
+                  className="p-1.5 rounded-md ss-btn-ghost"
                   aria-label="Close Environment Controls"
                 >
                   <X className="w-4 h-4" />
@@ -727,98 +797,108 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        <main ref={mainRef} className="flex-1 p-4 md:p-5 overflow-x-hidden">
-          {page === 'overview' && (
-            <OverviewPage
-              activeRun={activeRun}
-              manifest={manifest}
-              steps={steps}
-              metrics={metrics}
-              currentStepIdx={currentStepIdx}
-              dark={dark}
-              reducedMotion={reducedMotion}
-              env={env}
-              locations={locations}
-              isLiveRunning={isLiveRunning}
-              isPaused={livePaused}
-              launching={launching}
-              onChangeEnv={setEnv}
-              onApplyEnvRun={applyEnvRun}
-              onQuickWeather={handleQuickWeather}
-              onResetEnv={() => setEnv(DEFAULT_ENV)}
-              onPauseRun={handlePause}
-              onResumeRun={handleResume}
-              onStopRun={handleStop}
-              onNavigate={setPage}
-              onQuickLaunch={quickLaunch}
-            />
-          )}
-          {page === 'scene' && (
-            <ScenePage
-              step={activeStep}
-              dark={dark}
-              reducedMotion={reducedMotion}
-              runId={activeRunId}
-              env={env}
-              onQuickWeather={handleQuickWeather}
-            />
-          )}
-          {page === 'forecast' && <ForecastPage dark={dark} />}
-          {page === 'control' && (
-            <ControlPage
-              activeRun={activeRun}
-              manifest={manifest}
-              steps={steps}
-              metrics={metrics}
-              dark={dark}
-            />
-          )}
-          {page === 'simulator' && (
-            <SimulatorPage
-              scenarios={scenarios}
-              launching={launching}
-              onLaunch={(p) => handleLaunch(p, true)}
-              totalSteps={steps.length}
-              currentStepIdx={currentStepIdx}
-              playing={playing}
-              speed={speed}
-              onTogglePlay={() => setPlaying((p) => !p)}
-              onStepForward={() => setCurrentStepIdx((i) => Math.min(steps.length - 1, i + 1))}
-              onResetPlay={() => {
-                setPlaying(false);
-                setCurrentStepIdx(0);
-              }}
-              onChangeSpeed={setSpeed}
-              onScrub={(idx) => {
-                setPlaying(false);
-                setCurrentStepIdx(idx);
-              }}
-            />
-          )}
-          {page === 'dr' && (
-            <DemandResponsePage
-              steps={steps}
-              metrics={metrics}
-              dark={dark}
-              activeRunId={activeRunId}
-              availableRunIds={runs.map((r) => r.run_id)}
-              onSelectRun={setActiveRunId}
-            />
-          )}
-          {page === 'faults' && (
-            <FaultsPage
-              steps={steps}
-              metrics={metrics}
-              events={events}
-              dark={dark}
-              activeRunId={activeRunId}
-              availableRunIds={runs.map((r) => r.run_id)}
-              onSelectRun={setActiveRunId}
-            />
-          )}
-          {page === 'experiments' && <ExperimentsPage dark={dark} />}
-          {page === 'data' && <DataModelsPage />}
-          {page === 'system' && <SystemPage health={health} connected={connected} />}
+        <main className="flex-1 p-4 md:p-5 overflow-x-hidden">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={page}
+              initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {page === 'overview' && (
+                <OverviewPage
+                  activeRun={activeRun}
+                  manifest={manifest}
+                  steps={steps}
+                  metrics={metrics}
+                  currentStepIdx={currentStepIdx}
+                  dark={dark}
+                  reducedMotion={reducedMotion}
+                  env={env}
+                  locations={locations}
+                  isLiveRunning={isLiveRunning}
+                  isPaused={livePaused}
+                  launching={launching}
+                  onChangeEnv={setEnv}
+                  onApplyEnvRun={applyEnvRun}
+                  onQuickWeather={handleQuickWeather}
+                  onResetEnv={() => setEnv(DEFAULT_ENV)}
+                  onPauseRun={handlePause}
+                  onResumeRun={handleResume}
+                  onStopRun={handleStop}
+                  onNavigate={setPage}
+                  onQuickLaunch={quickLaunch}
+                />
+              )}
+              {page === 'scene' && (
+                <ScenePage
+                  step={activeStep}
+                  dark={dark}
+                  reducedMotion={reducedMotion}
+                  runId={activeRunId}
+                  env={env}
+                  onQuickWeather={handleQuickWeather}
+                />
+              )}
+              {page === 'forecast' && <ForecastPage dark={dark} />}
+              {page === 'control' && (
+                <ControlPage
+                  activeRun={activeRun}
+                  manifest={manifest}
+                  steps={steps}
+                  metrics={metrics}
+                  dark={dark}
+                />
+              )}
+              {page === 'simulator' && (
+                <SimulatorPage
+                  scenarios={scenarios}
+                  launching={launching}
+                  onLaunch={(p) => handleLaunch(p, true)}
+                  totalSteps={steps.length}
+                  currentStepIdx={currentStepIdx}
+                  playing={playing}
+                  speed={speed}
+                  onTogglePlay={() => setPlaying((p) => !p)}
+                  onStepForward={() => setCurrentStepIdx((i) => Math.min(steps.length - 1, i + 1))}
+                  onResetPlay={() => {
+                    setPlaying(false);
+                    setCurrentStepIdx(0);
+                  }}
+                  onChangeSpeed={setSpeed}
+                  onScrub={(idx) => {
+                    setPlaying(false);
+                    setCurrentStepIdx(idx);
+                  }}
+                />
+              )}
+              {page === 'dr' && (
+                <DemandResponsePage
+                  steps={steps}
+                  metrics={metrics}
+                  dark={dark}
+                  activeRunId={activeRunId}
+                  availableRunIds={runs.map((r) => r.run_id)}
+                  onSelectRun={setActiveRunId}
+                />
+              )}
+              {page === 'faults' && (
+                <FaultsPage
+                  steps={steps}
+                  metrics={metrics}
+                  events={events}
+                  dark={dark}
+                  activeRunId={activeRunId}
+                  availableRunIds={runs.map((r) => r.run_id)}
+                  onSelectRun={setActiveRunId}
+                />
+              )}
+              {page === 'experiments' && <ExperimentsPage dark={dark} />}
+              {page === 'data' && <DataModelsPage />}
+              {page === 'system' && <SystemPage health={health} connected={connected} />}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>
