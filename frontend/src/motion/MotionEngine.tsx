@@ -8,7 +8,7 @@ import type { NavPage } from '../services/types';
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, ScrambleTextPlugin);
 
-export type QualityTier = 'high' | 'balanced' | 'low';
+export type QualityTier = 'ultra' | 'high' | 'balanced' | 'performance';
 
 export const MOTION_TOKENS = {
   duration: {
@@ -34,6 +34,19 @@ export const MOTION_TOKENS = {
     bgY: -12,
   },
   tierConfig: {
+    ultra: {
+      enableBloom: true,
+      enableVignette: true,
+      enableLenis: true,
+      enableCursorTrail: true,
+      enableEnergyWave: true,
+      enableParticles: true,
+      dpr: [1, 2.0] as [number, number],
+      particleCount: 120,
+      rainCount: 480,
+      grassCount: 2200,
+      shadowMapSize: 2048,
+    },
     high: {
       enableBloom: true,
       enableVignette: true,
@@ -42,8 +55,10 @@ export const MOTION_TOKENS = {
       enableEnergyWave: true,
       enableParticles: true,
       dpr: [1, 1.75] as [number, number],
-      particleCount: 110,
-      rainCount: 440,
+      particleCount: 100,
+      rainCount: 380,
+      grassCount: 1500,
+      shadowMapSize: 2048,
     },
     balanced: {
       enableBloom: false,
@@ -54,9 +69,11 @@ export const MOTION_TOKENS = {
       enableParticles: true,
       dpr: [1, 1.5] as [number, number],
       particleCount: 65,
-      rainCount: 280,
+      rainCount: 240,
+      grassCount: 900,
+      shadowMapSize: 1024,
     },
-    low: {
+    performance: {
       enableBloom: false,
       enableVignette: false,
       enableLenis: false,
@@ -65,7 +82,9 @@ export const MOTION_TOKENS = {
       enableParticles: false,
       dpr: [1, 1.1] as [number, number],
       particleCount: 0,
-      rainCount: 140,
+      rainCount: 120,
+      grassCount: 350,
+      shadowMapSize: 1024,
     },
   },
 };
@@ -73,11 +92,11 @@ export const MOTION_TOKENS = {
 export function detectQualityTier(): QualityTier {
   try {
     const saved = localStorage.getItem('solarsymphony-quality');
-    if (saved === 'high' || saved === 'balanced' || saved === 'low') return saved;
+    if (saved === 'ultra' || saved === 'high' || saved === 'balanced' || saved === 'performance') return saved;
   } catch {
   }
   if (typeof window === 'undefined') return 'balanced';
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'low';
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'performance';
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory || 4;
   let discreteHint = false;
@@ -93,8 +112,9 @@ export function detectQualityTier(): QualityTier {
     }
   } catch {
   }
-  if (discreteHint || (cores >= 8 && mem >= 8)) return 'high';
-  if (cores <= 2 || mem <= 2) return 'low';
+  if (discreteHint) return 'ultra';
+  if (cores >= 8 && mem >= 8) return 'high';
+  if (cores <= 2 || mem <= 2) return 'performance';
   return 'balanced';
 }
 
@@ -171,7 +191,7 @@ export const MotionProvider: React.FC<{
   const registryRef = useRef<AnimationRegistry>(new AnimationRegistry());
   const scrollVelocity = useRef<number>(0);
 
-  const effectiveTier: QualityTier = reducedMotion ? 'low' : qualityTier;
+  const effectiveTier: QualityTier = reducedMotion ? 'performance' : qualityTier;
   const tierCfg = MOTION_TOKENS.tierConfig[effectiveTier];
 
   const setQualityTier = useCallback((t: QualityTier) => {

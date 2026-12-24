@@ -799,7 +799,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
             </button>
             <button
               onClick={() => {
-                const order: QualityTier[] = ['high', 'balanced', 'low'];
+                const order: QualityTier[] = ['ultra', 'high', 'balanced', 'performance'];
                 setQualityTier(order[(order.indexOf(qualityTier) + 1) % order.length]);
               }}
               className="hidden sm:flex px-2 py-1.5 rounded-md ss-btn-ghost text-[10px] font-mono uppercase items-center gap-1"
@@ -807,8 +807,18 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
               aria-label="Cycle rendering quality tier"
             >
               <span>FX:</span>
-              <span className={qualityTier === 'high' ? 'text-emerald-400 font-semibold' : qualityTier === 'balanced' ? 'text-cyan-400 font-semibold' : 'text-amber-400 font-semibold'}>
-                {qualityTier === 'balanced' ? 'BAL' : qualityTier.toUpperCase()}
+              <span
+                className={
+                  qualityTier === 'ultra'
+                    ? 'text-amber-400 font-semibold'
+                    : qualityTier === 'high'
+                    ? 'text-emerald-400 font-semibold'
+                    : qualityTier === 'balanced'
+                    ? 'text-cyan-400 font-semibold'
+                    : 'text-slate-400 font-semibold'
+                }
+              >
+                {qualityTier === 'balanced' ? 'BAL' : qualityTier === 'performance' ? 'PERF' : qualityTier.toUpperCase()}
               </span>
             </button>
             <button
@@ -912,6 +922,8 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   onQuickLaunch={quickLaunch}
                   enableBloom={tierCfg.enableBloom}
                   enableVignette={tierCfg.enableVignette}
+                  grassCount={tierCfg.grassCount}
+                  shadowMapSize={tierCfg.shadowMapSize}
                 />
               )}
               {page === 'scene' && (
@@ -924,6 +936,8 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   onQuickWeather={handleQuickWeather}
                   enableBloom={tierCfg.enableBloom}
                   enableVignette={tierCfg.enableVignette}
+                  grassCount={tierCfg.grassCount}
+                  shadowMapSize={tierCfg.shadowMapSize}
                 />
               )}
               {page === 'forecast' && <ForecastPage dark={dark} />}

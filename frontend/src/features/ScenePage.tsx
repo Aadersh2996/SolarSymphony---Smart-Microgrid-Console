@@ -13,6 +13,8 @@ interface Props {
   onQuickWeather?: (presetKey: string) => void;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  grassCount?: number;
+  shadowMapSize?: number;
 }
 
 const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<any> }[] = [
@@ -23,7 +25,7 @@ const ASSETS: { id: string; preset: CameraPreset; label: string; icon: React.FC<
   { id: 'bus', preset: 'overview', label: 'Smart Bus', icon: Activity },
 ];
 
-export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather, enableBloom, enableVignette }) => {
+export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, env, onQuickWeather, enableBloom, enableVignette, grassCount, shadowMapSize }) => {
   const [node, setNode] = React.useState<string>('pv');
   const [preset, setPreset] = React.useState<CameraPreset>('overview');
 
@@ -120,6 +122,8 @@ export const ScenePage: React.FC<Props> = ({ step, dark, reducedMotion, runId, e
             onQuickWeather={onQuickWeather}
             enableBloom={enableBloom}
             enableVignette={enableVignette}
+            grassCount={grassCount}
+            shadowMapSize={shadowMapSize}
           />
         </div>
         <div className="xl:col-span-4 space-y-4">

@@ -57,6 +57,8 @@ interface Props {
   onQuickLaunch: (scenario: string) => void;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  grassCount?: number;
+  shadowMapSize?: number;
 }
 
 const BEATS: { id: CameraPreset; label: string; title: string; detail: string; t: number }[] = [
@@ -98,6 +100,8 @@ export const OverviewPage: React.FC<Props> = ({
   onQuickLaunch,
   enableBloom,
   enableVignette,
+  grassCount,
+  shadowMapSize,
 }) => {
   const [selectedNode, setSelectedNode] = useState<string | null>(null);
   const [followScroll, setFollowScroll] = useState<boolean>(true);
@@ -403,6 +407,8 @@ export const OverviewPage: React.FC<Props> = ({
               onQuickWeather={onQuickWeather}
               enableBloom={enableBloom}
               enableVignette={enableVignette}
+              grassCount={grassCount}
+              shadowMapSize={shadowMapSize}
             />
           </div>
 

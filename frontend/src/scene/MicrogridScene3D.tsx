@@ -16,13 +16,20 @@ import { MicrogridSchematic2D } from './MicrogridSchematic2D';
 import { SkyAndWeather } from './SkyAndWeather';
 import { NatureEnvironment } from './NatureEnvironment';
 import {
-  createBatteryLouverTexture,
-  createBuildingWallTexture,
-  createGroundDeckTexture,
-  createSolarPanelTexture,
-} from './textures';
+  createBatteryCabinetTexture,
+  createSolarPanelTextureHD,
+  loadPBRSet,
+} from './pbrAssets';
 
-export type CameraPreset = 'overview' | 'solar' | 'battery' | 'building' | 'grid' | 'aerial';
+export type CameraPreset =
+  | 'overview'
+  | 'ground'
+  | 'solar'
+  | 'battery'
+  | 'building'
+  | 'grid'
+  | 'aerial'
+  | 'landscape';
 
 export interface SceneProps {
   step: StepRow | null;
@@ -39,6 +46,8 @@ export interface SceneProps {
   compact?: boolean;
   enableBloom?: boolean;
   enableVignette?: boolean;
+  grassCount?: number;
+  shadowMapSize?: number;
 }
 
 const QUICK_WEATHER = [
@@ -53,11 +62,13 @@ const QUICK_WEATHER = [
 
 const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number] }> = {
   overview: { pos: [7.6, 2.85, 9.2], target: [-0.4, 2.45, -1.4] },
+  ground: { pos: [2.9, 1.05, 8.9], target: [-0.2, 1.35, -1.0] },
   solar: { pos: [-2.4, 4.9, 2.5], target: [-0.25, 2.35, -1.45] },
   battery: { pos: [-6.4, 2.65, 3.6], target: [-3.95, 1.0, 0.75] },
   building: { pos: [1.6, 2.15, 4.1], target: [-0.25, 1.15, -1.1] },
   grid: { pos: [7.2, 3.5, 4.5], target: [3.95, 1.45, 0.65] },
   aerial: { pos: [0.2, 11.4, 4.8], target: [0.0, 0.25, -0.5] },
+  landscape: { pos: [13.5, 4.8, 14.5], target: [-0.6, 1.4, -1.8] },
 };
 
 const SCROLL_KEYFRAMES: { t: number; pos: [number, number, number]; target: [number, number, number] }[] = [
@@ -379,6 +390,7 @@ function MicrogridRig({
   reducedMotion,
   dark,
   showLabels,
+  isWet,
 }: {
   step: StepRow | null;
   selectedNode: string | null;
@@ -386,6 +398,7 @@ function MicrogridRig({
   reducedMotion: boolean;
   dark: boolean;
   showLabels: boolean;
+  isWet: boolean;
 }) {
   const pvW = step?.pv_w ?? 0;
   const loadW = step?.load_w ?? 0;
@@ -394,10 +407,10 @@ function MicrogridRig({
   const soc = Math.max(0, Math.min(1, step?.soc_after ?? 0.5));
   const degraded = step?.degraded_mode ?? false;
 
-  const panelTex = useMemo(() => createSolarPanelTexture(), []);
-  const wallTex = useMemo(() => createBuildingWallTexture(), []);
-  const groundTex = useMemo(() => createGroundDeckTexture(), []);
-  const battTex = useMemo(() => createBatteryLouverTexture(), []);
+  const panelTex = useMemo(() => createSolarPanelTextureHD(), []);
+  const wallPbr = useMemo(() => loadPBRSet('wall', 2, 1), []);
+  const concretePbr = useMemo(() => loadPBRSet('concrete', 3, 2), []);
+  const battTex = useMemo(() => createBatteryCabinetTexture(), []);
   const solarShimmerMat = useMemo(() => createSolarShimmerMaterial(), []);
   const battAuraMat = useMemo(() => createBatteryAuraMaterial(), []);
 
@@ -405,15 +418,15 @@ function MicrogridRig({
     return () => {
       panelTex.map.dispose();
       panelTex.bumpMap.dispose();
-      wallTex.map.dispose();
-      wallTex.bumpMap.dispose();
-      groundTex.dispose();
+      panelTex.roughnessMap.dispose();
+      wallPbr.dispose();
+      concretePbr.dispose();
       battTex.map.dispose();
       battTex.bumpMap.dispose();
       solarShimmerMat.dispose();
       battAuraMat.dispose();
     };
-  }, [panelTex, wallTex, groundTex, battTex, solarShimmerMat, battAuraMat]);
+  }, [panelTex, wallPbr, concretePbr, battTex, solarShimmerMat, battAuraMat]);
 
   const hvacFan1Ref = useRef<THREE.Mesh | null>(null);
   const hvacFan2Ref = useRef<THREE.Mesh | null>(null);
@@ -464,7 +477,14 @@ function MicrogridRig({
   return (
     <group position={[0, -0.32, 0]}>
       <RoundedBox args={[12.8, 0.28, 7.6]} radius={0.08} position={[0, -0.16, -0.2]} receiveShadow castShadow>
-        <meshStandardMaterial map={groundTex} color={dark ? '#94a3b8' : '#e2e8f0'} roughness={0.86} metalness={0.05} />
+        <meshStandardMaterial
+          map={concretePbr.map}
+          normalMap={concretePbr.normalMap}
+          roughnessMap={concretePbr.roughnessMap}
+          color={isWet ? '#9aa3ad' : dark ? '#9da7b2' : '#d6dce2'}
+          roughness={isWet ? 0.36 : 0.9}
+          metalness={isWet ? 0.14 : 0.04}
+        />
       </RoundedBox>
       <RoundedBox args={[13.06, 0.1, 7.86]} radius={0.025} position={[0, -0.27, -0.2]} receiveShadow>
         <meshStandardMaterial color={dark ? '#475569' : '#94a3b8'} roughness={0.84} />
@@ -472,19 +492,29 @@ function MicrogridRig({
 
       <group position={[-0.25, 0, -1.45]} onClick={() => onSelectNode('load')} {...hover('load')}>
         <RoundedBox args={[4.5, 0.18, 2.9]} radius={0.03} position={[0, 0.09, 0]} receiveShadow castShadow>
-          <meshStandardMaterial color={dark ? '#334155' : '#94a3b8'} roughness={0.88} />
+          <meshStandardMaterial color={dark ? '#334155' : '#8c96a2'} roughness={0.9} />
         </RoundedBox>
 
         <RoundedBox args={[4.15, 2.05, 2.55]} radius={0.04} position={[0, 1.2, 0]} castShadow receiveShadow>
           <meshStandardMaterial
-            map={wallTex.map}
-            bumpMap={wallTex.bumpMap}
-            bumpScale={0.015}
-            color={selectedNode === 'load' ? '#93c5fd' : '#ffffff'}
-            roughness={0.78}
-            metalness={0.06}
+            map={wallPbr.map}
+            normalMap={wallPbr.normalMap}
+            normalScale={new THREE.Vector2(0.65, 0.65)}
+            roughnessMap={wallPbr.roughnessMap}
+            color={selectedNode === 'load' ? '#b8d5f5' : '#e6e8ea'}
+            roughness={0.88}
+            metalness={0.03}
           />
         </RoundedBox>
+
+        <mesh position={[-2.13, 1.28, 1.24]} castShadow>
+          <cylinderGeometry args={[0.036, 0.036, 2.26, 8]} />
+          <meshStandardMaterial color="#334155" metalness={0.68} roughness={0.38} />
+        </mesh>
+        <mesh position={[0, 2.22, 1.4]} castShadow>
+          <boxGeometry args={[4.38, 0.07, 0.08]} />
+          <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.4} />
+        </mesh>
 
         <RoundedBox args={[4.42, 0.2, 2.82]} radius={0.03} position={[0, 2.28, 0]} castShadow receiveShadow>
           <meshStandardMaterial color={dark ? '#1e293b' : '#475569'} roughness={0.5} metalness={0.4} />
@@ -502,12 +532,15 @@ function MicrogridRig({
             </mesh>
             <mesh position={[0, 0, 0.026]}>
               <boxGeometry args={[0.62, 0.76, 0.03]} />
-              <meshStandardMaterial
-                color={dark ? '#7dd3fc' : '#38bdf8'}
-                emissive={dark ? '#fde68a' : '#0284c7'}
-                emissiveIntensity={dark ? Math.min(1.0, winGlow * 0.52) : winGlow * 0.22}
-                roughness={0.12}
-                metalness={0.55}
+              <meshPhysicalMaterial
+                color={dark ? '#7dd3fc' : '#264f73'}
+                emissive={dark ? '#fde68a' : '#0c4a6e'}
+                emissiveIntensity={dark ? Math.min(0.95, winGlow * 0.48) : 0.06}
+                roughness={0.08}
+                metalness={0.18}
+                clearcoat={1.0}
+                clearcoatRoughness={0.06}
+                reflectivity={0.95}
               />
             </mesh>
             <mesh position={[0, 0, 0.046]}>
@@ -635,14 +668,17 @@ function MicrogridRig({
                 </RoundedBox>
                 <mesh position={[0, 0.028, 0]} receiveShadow>
                   <boxGeometry args={[0.71, 0.012, 0.77]} />
-                  <meshStandardMaterial
+                  <meshPhysicalMaterial
                     map={panelTex.map}
                     bumpMap={panelTex.bumpMap}
-                    bumpScale={0.01}
-                    metalness={0.48}
-                    roughness={0.14}
+                    bumpScale={0.012}
+                    roughnessMap={panelTex.roughnessMap}
+                    roughness={0.12}
+                    metalness={0.52}
+                    clearcoat={0.92}
+                    clearcoatRoughness={0.08}
                     emissive="#f59e0b"
-                    emissiveIntensity={pvGlow}
+                    emissiveIntensity={pvGlow * 0.75}
                   />
                 </mesh>
                 <mesh position={[0, 0.036, 0]} rotation={[-Math.PI / 2, 0, 0]} material={solarShimmerMat}>
@@ -1109,8 +1145,8 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
       </div>
 
       {!props.compact && (
-        <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1 flex-wrap">
-          {(['overview', 'solar', 'battery', 'building', 'grid', 'aerial'] as CameraPreset[]).map((p) => (
+        <div className="absolute bottom-3 left-3 z-10 flex items-center gap-1 flex-wrap max-w-[70%]">
+          {(['overview', 'ground', 'solar', 'battery', 'building', 'grid', 'aerial', 'landscape'] as CameraPreset[]).map((p) => (
             <button
               key={p}
               onClick={() => {
@@ -1118,7 +1154,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
                 setResetSignal((n) => n + 1);
                 props.onUserOrbit?.();
               }}
-              className={`px-2.5 py-1 rounded-md text-[10px] font-mono uppercase backdrop-blur-md border shadow-sm transition ${
+              className={`px-2 py-1 rounded-md text-[9.5px] font-mono uppercase backdrop-blur-md border shadow-sm transition ${
                 localPreset === p
                   ? 'bg-amber-500 text-slate-950 border-amber-600 font-bold'
                   : 'bg-white/90 dark:bg-slate-950/85 text-slate-900 dark:text-slate-100 border-slate-300/80 dark:border-slate-600/70 font-medium hover:bg-white dark:hover:bg-slate-800'
@@ -1152,6 +1188,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             irradianceWm2={irr}
             reducedMotion={!!props.reducedMotion}
             darkUi={!!props.dark}
+            shadowMapSize={props.shadowMapSize ?? 2048}
           />
           <NatureEnvironment
             elevationDeg={elevDeg}
@@ -1160,6 +1197,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             windSpeedMs={windSpd}
             windDirectionDeg={windDir}
             reducedMotion={!!props.reducedMotion}
+            grassCount={props.grassCount ?? 1500}
           />
           <MicrogridRig
             step={props.step}
@@ -1168,6 +1206,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             reducedMotion={!!props.reducedMotion}
             dark={elevDeg < 4}
             showLabels={showLabels}
+            isWet={cloudCov >= 78 && cloudDens >= 0.78}
           />
           <ContactShadows position={[0, -0.33, 0]} opacity={0.34} scale={16} blur={2.4} far={5} />
           <CameraController
