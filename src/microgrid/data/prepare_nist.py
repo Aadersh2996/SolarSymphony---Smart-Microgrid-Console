@@ -292,12 +292,8 @@ def prepare_nist_nzertf_y2_full(
         ),
     }
 
-    pv_filled = df["pv_w_obs"].interpolate(
-        method="linear", limit=max_gap_minutes, limit_area="inside"
-    )
-    load_filled = df["load_w_obs"].interpolate(
-        method="linear", limit=max_gap_minutes, limit_area="inside"
-    )
+    pv_filled = df["pv_w_obs"].ffill(limit=max_gap_minutes)
+    load_filled = df["load_w_obs"].ffill(limit=max_gap_minutes)
     pv_imp = df["pv_w_obs"].isna() & pv_filled.notna()
     load_imp = df["load_w_obs"].isna() & load_filled.notna()
 
@@ -308,19 +304,15 @@ def prepare_nist_nzertf_y2_full(
     df["is_imputed"] = pv_imp | load_imp
 
     for wc in ("irradiance_wm2", "ambient_temp_c", "wind_speed_ms"):
-        df[wc] = (
-            df[wc]
-            .interpolate(method="linear", limit=max_gap_minutes, limit_area="inside")
-            .astype("float32")
-        )
+        df[wc] = df[wc].ffill(limit=max_gap_minutes).astype("float32")
 
     df["pv_w"] = (df["pv_w_raw"] * scale_factor).astype("float32")
     df["load_w"] = (df["load_w_raw"] * scale_factor).astype("float32")
-    df["pv_quality"] = np.where(pv_imp, "imputed", pv_qual)
-    df["load_quality"] = np.where(load_imp, "imputed", load_qual)
+    df["pv_quality"] = np.where(pv_imp, "ffill_causal", pv_qual)
+    df["load_quality"] = np.where(load_imp, "ffill_causal", load_qual)
 
     overall_q = np.full(len(df), "valid", dtype=object)
-    overall_q[df["is_imputed"]] = "imputed"
+    overall_q[df["is_imputed"]] = "ffill_causal"
     overall_q[df["pv_w"].isna() | df["load_w"].isna()] = "missing"
     df["quality"] = overall_q
 

@@ -496,11 +496,30 @@ def _extract_error_blocks(
     load_true: np.ndarray,
     load_pred: np.ndarray,
     *,
+    pv_timestamps: np.ndarray | pd.Series | None = None,
+    load_timestamps: np.ndarray | pd.Series | None = None,
     max_blocks: int = 600,
 ) -> np.ndarray:
-    """Build calibration library of ordered net-demand error blocks (actual - forecast)."""
-    n_min = min(len(pv_true), len(load_true))
-    net_err = (load_true[:n_min] - pv_true[:n_min]) - (load_pred[:n_min] - pv_pred[:n_min])
+    """Build calibration library of ordered net-demand error blocks aligned by issue timestamp."""
+    if pv_timestamps is not None and load_timestamps is not None:
+        pv_ts = pd.to_datetime(pd.Index(pv_timestamps), utc=True)
+        ld_ts = pd.to_datetime(pd.Index(load_timestamps), utc=True)
+        pv_pos = {ts: i for i, ts in enumerate(pv_ts)}
+        common_pairs = [(pv_pos[ts], j) for j, ts in enumerate(ld_ts) if ts in pv_pos]
+        common_pairs.sort(key=lambda pair: ld_ts[pair[1]])
+        if not common_pairs:
+            return np.zeros((0, pv_true.shape[1]), dtype=np.float32)
+        pv_idx = np.array([p[0] for p in common_pairs], dtype=np.int64)
+        ld_idx = np.array([p[1] for p in common_pairs], dtype=np.int64)
+        net_err = (load_true[ld_idx] - pv_true[pv_idx]) - (load_pred[ld_idx] - pv_pred[pv_idx])
+    else:
+        n_min = min(len(pv_true), len(load_true))
+        if len(pv_true) != len(load_true):
+            raise ValueError(
+                "pv and load arrays differ in length without timestamps; "
+                "pass pv_timestamps and load_timestamps to align safely."
+            )
+        net_err = (load_true[:n_min] - pv_true[:n_min]) - (load_pred[:n_min] - pv_pred[:n_min])
     ok = np.all(np.isfinite(net_err), axis=1)
     clean = net_err[ok]
     if len(clean) == 0:
@@ -569,7 +588,7 @@ def train_forecast_suite(
         "net_demand_comparison": {},
     }
 
-    cal_cache: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]] = {}
+    cal_cache: dict[str, dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]] = {}
     test_cache: dict[str, dict[str, dict[str, np.ndarray]]] = {}
 
     for target in targets:
@@ -658,7 +677,11 @@ def train_forecast_suite(
                 "conformal_half_width_w": [round(float(x), 4) for x in q_half],
                 "train_time_s": 0.0,
             }
-            cal_cache[target]["persistence"] = (y_mat[cal_idx], p_cal)
+            cal_cache[target]["persistence"] = (
+                y_mat[cal_idx],
+                p_cal,
+                ts_series.iloc[cal_idx].to_numpy(),
+            )
             test_cache[target]["persistence"] = {
                 "true": y_mat[te_idx],
                 "pt": t_pt,
@@ -747,7 +770,11 @@ def train_forecast_suite(
                 "artifact_path": str(artifact_path).replace("\\", "/"),
                 "artifact_sha256": sha256_file(artifact_path),
             }
-            cal_cache[target]["ridge"] = (y_mat[cal_idx], p_cal)
+            cal_cache[target]["ridge"] = (
+                y_mat[cal_idx],
+                p_cal,
+                ts_series.iloc[cal_idx].to_numpy(),
+            )
             test_cache[target]["ridge"] = {
                 "true": y_mat[te_idx],
                 "pt": t_pt,
@@ -911,7 +938,11 @@ def train_forecast_suite(
                 "artifact_path": str(artifact_path).replace("\\", "/"),
                 "artifact_sha256": sha256_file(artifact_path),
             }
-            cal_cache[target]["hgb"] = (y_mat[cal_idx], p_cal)
+            cal_cache[target]["hgb"] = (
+                y_mat[cal_idx],
+                p_cal,
+                ts_series.iloc[cal_idx].to_numpy(),
+            )
             test_cache[target]["hgb"] = {"true": y_mat[te_idx], "pt": t_pt, "lo": t_lo, "hi": t_hi}
             print(
                 f"[hgb:{target}] val_rmse={val_m['overall_1_to_15']['rmse_w']:.2f}W "
@@ -1037,12 +1068,17 @@ def train_forecast_suite(
                     "artifact_path": str(ckpt_path).replace("\\", "/"),
                     "artifact_sha256": sha256_file(ckpt_path),
                 }
-                cal_cache[target]["gru"] = (y_mat[seq_cal], p_cal_g)
+                cal_cache[target]["gru"] = (
+                    y_mat[seq_cal],
+                    p_cal_g,
+                    ts_series.iloc[seq_cal].to_numpy(),
+                )
                 test_cache[target]["gru"] = {
                     "true": y_mat[seq_te],
                     "pt": t_pt,
                     "lo": t_lo,
                     "hi": t_hi,
+                    "timestamps": ts_series.iloc[seq_te].to_numpy(),
                 }
                 print(
                     f"[gru:{target}] dev={fit_info['device_used']} best_ep={fit_info['best_epoch']} "
@@ -1078,11 +1114,10 @@ def train_forecast_suite(
 
         chosen_te = test_cache[target][best_name]
         save_n = min(4320, len(chosen_te["true"]))
+        saved_ts = chosen_te.get("timestamps", ts_series.iloc[te_idx].to_numpy())
         np.savez_compressed(
             out_dir / f"test_preds_{target}.npz",
-            timestamps_iso=np.array(
-                ts_series.iloc[te_idx[:save_n]].astype(str).to_list(), dtype=str
-            ),
+            timestamps_iso=np.array([str(t) for t in saved_ts[:save_n]], dtype=str),
             y_true=chosen_te["true"][:save_n].astype(np.float32),
             y_pred=chosen_te["pt"][:save_n].astype(np.float32),
             y_lower=chosen_te["lo"][:save_n].astype(np.float32),
@@ -1101,6 +1136,8 @@ def train_forecast_suite(
             pv_pair[1],
             ld_pair[0],
             ld_pair[1],
+            pv_timestamps=pv_pair[2],
+            load_timestamps=ld_pair[2],
             max_blocks=int(u_cfg.get("max_error_blocks", 600)),
         )
         np.save(out_dir / "calibration_error_blocks.npy", blocks)
@@ -1108,6 +1145,7 @@ def train_forecast_suite(
             "path": str(out_dir / "calibration_error_blocks.npy").replace("\\", "/"),
             "shape": list(blocks.shape),
             "source_models": blk_source,
+            "alignment": "exact_utc_issue_timestamp_inner_join",
         }
 
         if "net_demand_w" in results["selected_models"]:

@@ -127,7 +127,11 @@ def decide_forecast_aware(
     ctrl_cfg: ControlConfig,
     uncertainty_half_width_w: list[float] | None = None,
 ) -> ControllerDecision:
-    """15-step rolling-horizon constrained optimization (MPC-style) using SciPy SLSQP."""
+    """15-step rolling-horizon box-constrained optimization (MPC-style) using SciPy L-BFGS-B.
+
+    Applies soft quadratic penalties on reserve/energy bounds inside the objective; the plant
+    independently enforces hard physical power, SOC, and energy limits.
+    """
     fa = ctrl_cfg.get_forecast_aware()
     dt_h = cfg.dt_h
     ramp_allow = cfg.ramp_allowance_w_per_step

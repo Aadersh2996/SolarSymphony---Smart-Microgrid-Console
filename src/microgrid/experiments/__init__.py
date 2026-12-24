@@ -298,8 +298,15 @@ def _load_replay_trace(
     slice_start = max(0, start_abs - warmup)
     actual_warmup = start_abs - slice_start
     sub = df.iloc[slice_start:end_abs].reset_index(drop=True)
-    sub["pv_w"] = sub["pv_w"].interpolate(limit=10).ffill().bfill().clip(lower=0.0)
-    sub["load_w"] = sub["load_w"].interpolate(limit=10).ffill().bfill().clip(lower=0.0)
+    sub["pv_w"] = sub["pv_w"].ffill(limit=10).clip(lower=0.0)
+    sub["load_w"] = sub["load_w"].ffill(limit=10).clip(lower=0.0)
+    first_valid = sub.index[sub["pv_w"].notna() & sub["load_w"].notna()]
+    if len(first_valid) > 0 and int(first_valid[0]) > 0:
+        drop_n = int(first_valid[0])
+        sub = sub.iloc[drop_n:].reset_index(drop=True)
+        actual_warmup = max(0, actual_warmup - drop_n)
+    sub["pv_w"] = sub["pv_w"].ffill().clip(lower=0.0)
+    sub["load_w"] = sub["load_w"].ffill().clip(lower=0.0)
     sub["true_event_label"] = "historical_replay"
     sub["is_outage"] = False
     sub["grid_import_limit_w"] = np.nan

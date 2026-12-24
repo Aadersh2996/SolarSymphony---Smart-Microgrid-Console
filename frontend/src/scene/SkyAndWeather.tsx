@@ -366,10 +366,10 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
   const heroAzOffset = useMemo(() => {
     const normAz = ((azimuthDeg % 360) + 360) % 360;
     const arcProgress = Math.max(0, Math.min(1, (normAz - 65) / 230));
-    return (arcProgress - 0.5) * 1.12 - 0.64;
+    return -0.78 + arcProgress * 0.96;
   }, [azimuthDeg]);
 
-  const visualElevDeg = elevationDeg <= -2 ? -10 : Math.max(8, Math.min(20, elevationDeg * 0.16 + 7));
+  const visualElevDeg = elevationDeg <= -2 ? -10 : Math.max(15.0, Math.min(26.0, elevationDeg * 0.16 + 13.8));
   const elevRad = (visualElevDeg * Math.PI) / 180;
 
   const targetSunDir = useMemo(() => {
@@ -547,15 +547,25 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
       <group ref={sunGroupRef} visible={elevationDeg > -3}>
         <mesh>
-          <sphereGeometry args={[0.92, 24, 24]} />
-          <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : sky.sunColor} toneMapped={false} />
+          <sphereGeometry args={[0.82, 28, 28]} />
+          <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : '#fff8e1'} />
         </mesh>
-        <sprite scale={[7.2, 7.2, 1]}>
+        <sprite scale={[4.4, 4.4, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color={sky.sunColor}
             transparent
-            opacity={Math.max(0.18, 0.85 - sky.overcast * 0.58)}
+            opacity={Math.max(0.24, 0.9 - sky.overcast * 0.56)}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+        <sprite scale={[9.8, 9.8, 1]}>
+          <spriteMaterial
+            map={sunGlowTex}
+            color={sky.goldenT > 0.25 ? '#fb923c' : '#fde68a'}
+            transparent
+            opacity={Math.max(0.08, 0.34 - sky.overcast * 0.24)}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
           />
