@@ -3,16 +3,16 @@ import { Sliders, Play, Pause, Square, RotateCcw, Eye } from 'lucide-react';
 import type { EnvironmentSettings, LocationPreset } from '../services/types';
 
 export const DEFAULT_ENV: EnvironmentSettings = {
-  visualPreview: false,
-  timeOfDay: '12:00',
+  visualPreview: true,
+  timeOfDay: '07:00',
   locationKey: 'bengaluru',
   latitudeDeg: 12.9716,
   longitudeDeg: 77.5946,
   irradianceMode: 'auto',
   irradianceWm2: 780,
-  cloudCoveragePct: 20,
-  cloudDensity: 0.5,
-  windSpeedMs: 3.5,
+  cloudCoveragePct: 26,
+  cloudDensity: 0.52,
+  windSpeedMs: 4.0,
   windDirectionDeg: 235,
   ambientTempC: 27,
   pvCapacityW: 420,
@@ -24,13 +24,13 @@ export const DEFAULT_ENV: EnvironmentSettings = {
 };
 
 export const WEATHER_PRESETS: { key: string; label: string; patch: Partial<EnvironmentSettings> }[] = [
-  { key: 'clear', label: 'Clear Sky', patch: { timeOfDay: '12:30', cloudCoveragePct: 5, cloudDensity: 0.25, windSpeedMs: 2.0, ambientTempC: 29, irradianceMode: 'auto' } },
-  { key: 'partly', label: 'Partly Cloudy', patch: { timeOfDay: '13:15', cloudCoveragePct: 45, cloudDensity: 0.55, windSpeedMs: 4.8, ambientTempC: 27, irradianceMode: 'auto' } },
-  { key: 'overcast', label: 'Overcast', patch: { timeOfDay: '11:30', cloudCoveragePct: 90, cloudDensity: 0.80, windSpeedMs: 6.5, ambientTempC: 24, irradianceMode: 'auto' } },
-  { key: 'stormy', label: 'Stormy', patch: { timeOfDay: '14:00', cloudCoveragePct: 98, cloudDensity: 0.96, windSpeedMs: 14.0, ambientTempC: 21, irradianceMode: 'auto' } },
-  { key: 'sunrise', label: 'Sunrise', patch: { timeOfDay: '06:15', cloudCoveragePct: 22, cloudDensity: 0.4, windSpeedMs: 2.4, ambientTempC: 21, irradianceMode: 'auto' } },
-  { key: 'sunset', label: 'Sunset', patch: { timeOfDay: '17:50', cloudCoveragePct: 30, cloudDensity: 0.45, windSpeedMs: 3.2, ambientTempC: 25, irradianceMode: 'auto' } },
-  { key: 'night', label: 'Night', patch: { timeOfDay: '22:00', cloudCoveragePct: 18, cloudDensity: 0.5, windSpeedMs: 2.8, ambientTempC: 20, irradianceMode: 'auto' } },
+  { key: 'clear', label: 'Clear Sky', patch: { timeOfDay: '07:00', cloudCoveragePct: 6, cloudDensity: 0.25, windSpeedMs: 2.0, ambientTempC: 29, irradianceMode: 'auto' } },
+  { key: 'partly', label: 'Partly Cloudy', patch: { timeOfDay: '07:45', cloudCoveragePct: 45, cloudDensity: 0.55, windSpeedMs: 4.8, ambientTempC: 27, irradianceMode: 'auto' } },
+  { key: 'overcast', label: 'Overcast', patch: { timeOfDay: '06:30', cloudCoveragePct: 90, cloudDensity: 0.80, windSpeedMs: 6.5, ambientTempC: 24, irradianceMode: 'auto' } },
+  { key: 'stormy', label: 'Stormy', patch: { timeOfDay: '08:30', cloudCoveragePct: 98, cloudDensity: 0.96, windSpeedMs: 14.0, ambientTempC: 21, irradianceMode: 'auto' } },
+  { key: 'sunrise', label: 'Sunrise', patch: { timeOfDay: '00:45', cloudCoveragePct: 22, cloudDensity: 0.4, windSpeedMs: 2.4, ambientTempC: 21, irradianceMode: 'auto' } },
+  { key: 'sunset', label: 'Sunset', patch: { timeOfDay: '12:30', cloudCoveragePct: 30, cloudDensity: 0.45, windSpeedMs: 3.2, ambientTempC: 25, irradianceMode: 'auto' } },
+  { key: 'night', label: 'Night', patch: { timeOfDay: '16:30', cloudCoveragePct: 18, cloudDensity: 0.5, windSpeedMs: 2.8, ambientTempC: 20, irradianceMode: 'auto' } },
 ];
 
 interface Props {
