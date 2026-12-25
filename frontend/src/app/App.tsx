@@ -21,8 +21,10 @@ import {
   CloudSun,
   PanelLeftClose,
   PanelLeftOpen,
+  Presentation,
 } from 'lucide-react';
 import { api } from '../services/api';
+import type { DemoPresetSpec } from '../services/plainEnglish';
 import { cursorBus } from '../services/cursorBus';
 import type {
   EnvironmentSettings,
@@ -139,6 +141,13 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
       return false;
     }
   });
+  const [presenter, setPresenter] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('solarsymphony-presenter') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [envDrawerOpen, setEnvDrawerOpen] = useState<boolean>(false);
   const [initProgress, setInitProgress] = useState<number>(0.15);
@@ -190,6 +199,13 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
     } catch {
     }
   }, [compactNav]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('solarsymphony-presenter', String(presenter));
+    } catch {
+    }
+  }, [presenter]);
 
   useEffect(() => {
     cursorBus.setLoading(launching);
@@ -621,12 +637,30 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
     });
   };
 
+  const launchPreset = (preset: DemoPresetSpec) => {
+    handleLaunch({
+      mode: preset.mode,
+      scenario_name: preset.mode === 'scenario' ? preset.scenario_name : undefined,
+      split: 'locked_test',
+      controller: preset.controller,
+      agent_mode: 'coordinated',
+      duration_steps: preset.duration_steps,
+      initial_soc: 0.52,
+      seed: 102,
+      ramp_limit_w_per_min: 100,
+      capacity_wh: 500,
+      enable_dr: true,
+      enable_fault_checks: true,
+      replay_delay_ms: 40,
+    });
+  };
+
   const activeRun = runs.find((r) => r.run_id === activeRunId) || null;
   const activeStep = steps[currentStepIdx] || steps[steps.length - 1] || null;
   const isLiveRunning = liveStatus === 'running';
 
   return (
-    <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''}`}>
+    <div className={`relative min-h-screen flex ${reducedMotion ? 'reduce-motion' : ''} ${presenter ? 'presenter-mode' : ''}`}>
       <BootSequence
         dark={dark}
         reducedMotion={reducedMotion}
@@ -822,6 +856,19 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button
+              onClick={() => setPresenter((v) => !v)}
+              className={`px-2.5 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
+                presenter
+                  ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-semibold'
+                  : 'ss-btn-ghost'
+              }`}
+              title="Toggle plain-English Presenter Mode for demos"
+              aria-label="Toggle Presenter Mode"
+            >
+              <Presentation className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{presenter ? 'Presenter On' : 'Presenter'}</span>
+            </button>
+            <button
               onClick={() => setEnvDrawerOpen((o) => !o)}
               className={`px-2.5 py-1.5 rounded-md border text-[11px] font-mono flex items-center gap-1.5 transition ${
                 envDrawerOpen
@@ -967,6 +1014,8 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   onStopRun={handleStop}
                   onNavigate={setPage}
                   onQuickLaunch={quickLaunch}
+                  presenter={presenter}
+                  onLaunchPreset={launchPreset}
                   enableBloom={tierCfg.enableBloom}
                   enableVignette={tierCfg.enableVignette}
                   enableGrade={tierCfg.enableGrade}
@@ -1019,6 +1068,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                 <SimulatorPage
                   scenarios={scenarios}
                   launching={launching}
+                  presenter={presenter}
                   onLaunch={(p) => handleLaunch(p, true)}
                   totalSteps={steps.length}
                   currentStepIdx={currentStepIdx}

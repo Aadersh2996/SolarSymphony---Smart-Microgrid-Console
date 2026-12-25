@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Play, Pause, SkipForward, RotateCcw, Database, Sparkles } from 'lucide-react';
 import { SectionHeader } from '../components/UI';
+import { GUIDED_PRESETS } from '../services/plainEnglish';
 import type { ControllerName, OperatingMode, RunCreatePayload, ScenarioSpec } from '../services/types';
 
 interface Props {
   scenarios: ScenarioSpec[];
   launching: boolean;
+  presenter?: boolean;
   onLaunch: (payload: RunCreatePayload) => Promise<void>;
   totalSteps: number;
   currentStepIdx: number;
@@ -21,6 +23,7 @@ interface Props {
 export const SimulatorPage: React.FC<Props> = ({
   scenarios,
   launching,
+  presenter = false,
   onLaunch,
   totalSteps,
   currentStepIdx,
@@ -91,6 +94,59 @@ export const SimulatorPage: React.FC<Props> = ({
           building hardware.
         </p>
       </div>
+
+      {presenter && (
+        <div className="panel p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 className="text-sm font-display font-semibold">Guided Demo Presets</h2>
+              <p className="text-[11px] text-slate-400">
+                One-click scenarios mapped to live backend simulations and checksummed NIST replay data.
+              </p>
+            </div>
+            <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              Presenter Mode
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {GUIDED_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                disabled={launching}
+                onClick={() =>
+                  onLaunch({
+                    mode: p.mode,
+                    controller: p.controller,
+                    agent_mode: 'coordinated',
+                    scenario_name: p.mode === 'scenario' ? p.scenario_name : undefined,
+                    split: 'locked_test',
+                    duration_steps: p.duration_steps,
+                    initial_soc: 0.52,
+                    seed: 102,
+                    ramp_limit_w_per_min: 100,
+                    capacity_wh: 500,
+                    enable_dr: true,
+                    enable_fault_checks: true,
+                  })
+                }
+                className="panel-elevated p-3.5 text-left hover:border-cyan-500/45 transition disabled:opacity-50 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-display font-semibold">{p.title}</span>
+                  <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 shrink-0">
+                    {p.badge}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{p.subtitle}</p>
+                <div className="text-[10px] font-mono text-slate-500 pt-0.5">
+                  {p.mode === 'replay' ? 'NIST Y2 Replay' : p.scenario_name} · {p.duration_steps} min · {p.controller}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {totalSteps > 0 && (
         <div className="panel p-4 space-y-3">

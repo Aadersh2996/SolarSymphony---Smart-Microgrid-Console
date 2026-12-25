@@ -32,6 +32,14 @@ import { EnvironmentPanel } from '../components/EnvironmentPanel';
 import { ParametersPanel } from '../components/ParametersPanel';
 import { MicrogridScene3D, estimateSolarAngles, type CameraPreset } from '../scene/MicrogridScene3D';
 import { getChartPalette } from '../services/chartTheme';
+import {
+  buildStoryHeadline,
+  friendlyController,
+  friendlyReason,
+  friendlyRunTitle,
+  GUIDED_PRESETS,
+  type DemoPresetSpec,
+} from '../services/plainEnglish';
 import type { EnvironmentSettings, LocationPreset, NavPage, RunSummary, StepRow } from '../services/types';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -62,6 +70,8 @@ interface Props {
   onStopRun: () => void;
   onNavigate: (p: NavPage) => void;
   onQuickLaunch: (scenario: string) => void;
+  presenter?: boolean;
+  onLaunchPreset?: (preset: DemoPresetSpec) => void;
   enableBloom?: boolean;
   enableVignette?: boolean;
   enableGrade?: boolean;
@@ -118,6 +128,8 @@ export const OverviewPage: React.FC<Props> = ({
   onStopRun,
   onNavigate,
   onQuickLaunch,
+  presenter = false,
+  onLaunchPreset,
   enableBloom,
   enableVignette,
   enableGrade,
@@ -319,6 +331,87 @@ export const OverviewPage: React.FC<Props> = ({
 
   return (
     <div ref={rootRef} className="space-y-4">
+      {presenter && (() => {
+        const story = buildStoryHeadline(step);
+        const toneBorder: Record<string, string> = {
+          sun: 'border-l-amber-500',
+          calm: 'border-l-emerald-500',
+          backup: 'border-l-cyan-500',
+          alert: 'border-l-rose-500',
+        };
+        const toneEyebrow: Record<string, string> = {
+          sun: 'text-amber-500 dark:text-amber-400',
+          calm: 'text-emerald-600 dark:text-emerald-400',
+          backup: 'text-cyan-600 dark:text-cyan-400',
+          alert: 'text-rose-600 dark:text-rose-400',
+        };
+        return (
+          <div className={`panel border-l-4 ${toneBorder[story.tone]} px-5 py-4 space-y-3`}>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <div className={`text-[10px] font-mono uppercase tracking-[0.14em] font-semibold flex flex-wrap items-center gap-2 ${toneEyebrow[story.tone]}`}>
+                  <span>Presenter Mode</span>
+                  <span className="opacity-50">·</span>
+                  <span>{friendlyRunTitle(activeRun)}</span>
+                  <span className="opacity-50">·</span>
+                  <span>{friendlyController(activeRun.controller)}</span>
+                  <span className="opacity-50">·</span>
+                  <span>{step.time_utc.slice(11, 16)} UTC</span>
+                </div>
+                <h1 className="text-xl md:text-2xl font-display font-bold tracking-tight leading-snug">
+                  {story.title}
+                </h1>
+                <p className="text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
+                  {story.detail} <span className="text-slate-500 dark:text-slate-400">{friendlyReason(step.reason)}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onResetStep}
+                  className="p-2 rounded-lg ss-btn-ghost"
+                  title="Jump to start"
+                  aria-label="Reset presenter playback"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onTogglePlay}
+                  className="px-4 py-2 rounded-lg ss-btn-primary text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                  {playing ? 'Pause Story' : 'Play Live'}
+                </button>
+              </div>
+            </div>
+            <div className="pt-2.5 border-t border-slate-500/20 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 mr-1.5">
+                Quick Demos:
+              </span>
+              {GUIDED_PRESETS.slice(0, 5).map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={launching}
+                  onClick={() => onLaunchPreset?.(preset)}
+                  className="px-2.5 py-1 rounded-md ss-btn-ghost text-[11px] font-medium disabled:opacity-50"
+                >
+                  {preset.title}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => onNavigate('simulator')}
+                className="px-2.5 py-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 text-[11px] font-medium inline-flex items-center gap-1 hover:bg-cyan-500/20 transition"
+              >
+                All Demos <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
       <div className="panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
@@ -551,7 +644,16 @@ export const OverviewPage: React.FC<Props> = ({
             <div className="grid grid-cols-2 gap-2.5 font-mono">
               <div>
                 <span className="text-slate-400 block text-[9px] uppercase">Decision Reason</span>
-                <span className="text-[11px] break-all">{step.reason}</span>
+                {presenter ? (
+                  <div className="space-y-0.5">
+                    <span className="text-[11px] font-sans leading-snug block">
+                      {friendlyReason(step.reason)}
+                    </span>
+                    <span className="text-[9px] text-slate-500 break-all block">{step.reason}</span>
+                  </div>
+                ) : (
+                  <span className="text-[11px] break-all">{step.reason}</span>
+                )}
               </div>
               <div>
                 <span className="text-slate-400 block text-[9px] uppercase">Ramp Exceedance</span>
