@@ -42,6 +42,7 @@ import { ModeBadge, StreamPill } from '../components/UI';
 import { SolarCursor } from '../components/SolarCursor';
 import { MotionProvider, motionBus, useMotion, type QualityTier } from '../motion/MotionEngine';
 import { OverviewPage } from '../features/OverviewPage';
+import { PresenterPage } from '../features/PresenterPage';
 import { ScenePage } from '../features/ScenePage';
 import { ForecastPage } from '../features/ForecastPage';
 import { ControlPage } from '../features/ControlPage';
@@ -749,6 +750,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   <button
                     key={id}
                     onClick={() => {
+                      setPresenter(false);
                       setPage(id);
                       setMobileOpen(false);
                     }}
@@ -975,12 +977,37 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         <main className="flex-1 p-4 md:p-5 overflow-x-hidden">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
-              key={page}
+              key={presenter ? 'presenter' : page}
               initial={reducedMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
               transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
             >
+              {presenter ? (
+                <PresenterPage
+                  activeRun={activeRun}
+                  steps={steps}
+                  metrics={metrics}
+                  currentStepIdx={currentStepIdx}
+                  playing={playing}
+                  launching={launching}
+                  dark={dark}
+                  reducedMotion={reducedMotion}
+                  onTogglePlay={() => setPlaying((p) => !p)}
+                  onResetStep={() => {
+                    setPlaying(false);
+                    setCurrentStepIdx(0);
+                  }}
+                  onScrubStep={(idx) => {
+                    setPlaying(false);
+                    setCurrentStepIdx(idx);
+                  }}
+                  onLaunch={(p) => handleLaunch(p, true)}
+                  onLaunchPreset={launchPreset}
+                  onExitPresenter={() => setPresenter(false)}
+                />
+              ) : (
+                <>
               {page === 'overview' && (
                 <OverviewPage
                   activeRun={activeRun}
@@ -1112,6 +1139,8 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
               {page === 'validation' && <ValidationStudioPage dark={dark} />}
               {page === 'data' && <DataModelsPage />}
               {page === 'system' && <SystemPage health={health} connected={connected} />}
+                </>
+              )}
             </motion.div>
           </AnimatePresence>
         </main>
