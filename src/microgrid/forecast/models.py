@@ -1141,8 +1141,46 @@ def train_forecast_suite(
             max_blocks=int(u_cfg.get("max_error_blocks", 600)),
         )
         np.save(out_dir / "calibration_error_blocks.npy", blocks)
+
+        # Also save regime-conditioned calibration error library (strictly causal issue-time labels)
+        pv_ts_idx = pd.to_datetime(pd.Index(pv_pair[2]), utc=True)
+        ld_ts_idx = pd.to_datetime(pd.Index(ld_pair[2]), utc=True)
+        pv_pos_map = {ts: i for i, ts in enumerate(pv_ts_idx)}
+        c_pairs = [(pv_pos_map[ts], j) for j, ts in enumerate(ld_ts_idx) if ts in pv_pos_map]
+        c_pairs.sort(key=lambda pair: ld_ts_idx[pair[1]])
+        regime_arrays: dict[str, np.ndarray] = {}
+        if c_pairs:
+            pi = np.array([p[0] for p in c_pairs], dtype=np.int64)
+            li = np.array([p[1] for p in c_pairs], dtype=np.int64)
+            all_err = (ld_pair[0][li] - pv_pair[0][pi]) - (ld_pair[1][li] - pv_pair[1][pi])
+            net_fc_cal = ld_pair[1][li] - pv_pair[1][pi]
+            pv_fc_mean = np.mean(pv_pair[1][pi], axis=1)
+            fc_span = np.max(net_fc_cal, axis=1) - np.min(net_fc_cal, axis=1)
+            finite_mask = (
+                np.all(np.isfinite(all_err), axis=1)
+                & np.isfinite(pv_fc_mean)
+                & np.isfinite(fc_span)
+            )
+            all_err = all_err[finite_mask]
+            pv_fc_mean = pv_fc_mean[finite_mask]
+            fc_span = fc_span[finite_mask]
+            max_rb = int(u_cfg.get("max_error_blocks", 600))
+            masks = {
+                "ramp_volatile": fc_span >= 22.0,
+                "night_calm": (fc_span < 22.0) & (pv_fc_mean <= 10.0),
+                "day_steady": (fc_span < 22.0) & (pv_fc_mean > 10.0),
+            }
+            for rname, rmask in masks.items():
+                sub = all_err[rmask]
+                if len(sub) > 0:
+                    stride = max(1, len(sub) // max_rb)
+                    regime_arrays[rname] = sub[::stride][:max_rb].astype(np.float32)
+            np.savez_compressed(out_dir / "calibration_error_regimes.npz", **regime_arrays)
+
         results["error_blocks"] = {
             "path": str(out_dir / "calibration_error_blocks.npy").replace("\\", "/"),
+            "regimes_path": str(out_dir / "calibration_error_regimes.npz").replace("\\", "/"),
+            "regime_shapes": {k: list(v.shape) for k, v in regime_arrays.items()},
             "shape": list(blocks.shape),
             "source_models": blk_source,
             "alignment": "exact_utc_issue_timestamp_inner_join",
@@ -1197,10 +1235,17 @@ def load_model_bundle(model_dir: str | Path = "models") -> dict[str, Any]:
         "registry": reg,
         "models": {},
         "error_blocks": None,
+        "regime_blocks": None,
     }
     eb_path = mdir / "calibration_error_blocks.npy"
     if eb_path.exists():
         bundle["error_blocks"] = np.load(eb_path)
+    rb_path = mdir / "calibration_error_regimes.npz"
+    if rb_path.exists():
+        with np.load(rb_path) as rb_data:
+            bundle["regime_blocks"] = {
+                k: np.asarray(rb_data[k], dtype=float) for k in rb_data.files
+            }
     for target in ("pv_w", "load_w"):
         if target in reg.get("selected_models", {}):
             mn = reg["selected_models"][target]["model_name"]

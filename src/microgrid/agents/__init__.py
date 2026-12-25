@@ -247,11 +247,15 @@ class Coordinator:
         pv_fc: ForecastMessage | None = None,
         load_fc: ForecastMessage | None = None,
         error_blocks: np.ndarray | None = None,
+        regime_blocks: dict[str, np.ndarray] | None = None,
         grid_import_cap_w: float | None = None,
         simulate_agent_failure: str | None = None,
         error_block_mode_override: str | None = None,
         enable_reserve_check_override: bool | None = None,
         reserve_percentile_override: float | None = None,
+        remaining_budget_wh: float | None = None,
+        initial_budget_wh: float | None = None,
+        terminal_target_wh: float | None = None,
         rng: np.random.Generator | None = None,
     ) -> CoordinatedOutcome:
         t0 = time.perf_counter()
@@ -420,10 +424,15 @@ class Coordinator:
                 net_forecast_w=net_fc,
                 uncertainty_half_width_w=unc_hw,
                 error_blocks=error_blocks,
+                regime_blocks=regime_blocks,
+                pv_now_w=pv_now_w,
                 forecast_stale=fc_stale,
                 error_block_mode_override=error_block_mode_override,
                 enable_reserve_check_override=enable_reserve_check_override,
                 reserve_percentile_override=reserve_percentile_override,
+                remaining_budget_wh=remaining_budget_wh,
+                initial_budget_wh=initial_budget_wh,
+                terminal_target_wh=terminal_target_wh,
                 rng=rng,
             )
             status = (

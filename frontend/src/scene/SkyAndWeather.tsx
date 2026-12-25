@@ -17,6 +17,8 @@ interface SkyWeatherProps {
   shadowMapSize?: number;
   envScale?: number;
   rainCount?: number;
+  fogNear?: number;
+  fogFar?: number;
 }
 
 const SKY_VERT = `
@@ -52,8 +54,7 @@ const SKY_FRAG = `
       col = mix(uHorizon, uGround, t);
     }
     float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
-    col += uSunColor * pow(sunAmt, 8.0) * (0.38 * uMieStrength);
-    col += uSunColor * pow(sunAmt, 82.0) * (0.95 * uMieStrength);
+    col += uSunColor * pow(sunAmt, 6.0) * (0.28 * uMieStrength);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -196,6 +197,8 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
   shadowMapSize = 2048,
   envScale = 1.0,
   rainCount = 440,
+  fogNear = 22,
+  fogFar = 62,
 }) => {
   const { gl, scene } = useThree();
   const envDayRef = useRef<THREE.Texture | null>(null);
@@ -326,8 +329,8 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     const pos = new Float32Array(360 * 3);
     for (let i = 0; i < 360; i++) {
       const u = ((i * 0.6180339887) % 1) * Math.PI * 2;
-      const v = Math.acos(0.1 + ((i * 0.381966) % 0.9));
-      const rad = 46;
+      const v = Math.acos(0.22 + ((i * 0.381966) % 0.78));
+      const rad = 86;
       pos[i * 3] = rad * Math.sin(v) * Math.cos(u);
       pos[i * 3 + 1] = rad * Math.cos(v);
       pos[i * 3 + 2] = rad * Math.sin(v) * Math.sin(u);
@@ -456,9 +459,9 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
     skyMat.uniforms.uMieStrength.value = curMie.current;
     skyMat.uniforms.uHaze.value = curHaze.current;
 
-    if (sunGroupRef.current) sunGroupRef.current.position.copy(curSunDir.current).multiplyScalar(28);
+    if (sunGroupRef.current) sunGroupRef.current.position.copy(curSunDir.current).multiplyScalar(82);
     if (moonGroupRef.current) {
-      const targetMoonY = elevationDeg <= -2 ? 12.2 : -14.0;
+      const targetMoonY = elevationDeg <= -2 ? 32.0 : -36.0;
       moonGroupRef.current.position.y = THREE.MathUtils.lerp(moonGroupRef.current.position.y, targetMoonY, lerpK);
       moonGroupRef.current.rotation.y += delta * (reducedMotion ? 0 : 0.015);
     }
@@ -537,66 +540,78 @@ export const SkyAndWeather: React.FC<SkyWeatherProps> = ({
 
   return (
     <group>
-      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), 22, 62]} />
-      <mesh material={skyMat} scale={[56, 56, 56]}>
+      <fog ref={fogRef} attach="fog" args={[targetFogCol.getStyle(), fogNear, fogFar]} />
+      <mesh material={skyMat} scale={[94, 94, 94]}>
         <sphereGeometry args={[1, 32, 20]} />
       </mesh>
 
       {sky.nightT > 0.12 && (
         <points geometry={starsGeom}>
-          <pointsMaterial color="#f1f5f9" size={0.34} transparent opacity={Math.min(0.92, sky.nightT)} depthWrite={false} />
+          <pointsMaterial
+            color="#f1f5f9"
+            size={0.56}
+            transparent
+            opacity={Math.min(0.92, sky.nightT)}
+            depthTest
+            depthWrite={false}
+            fog={false}
+          />
         </points>
       )}
 
       <group ref={sunGroupRef} visible={elevationDeg > -3}>
         <mesh>
-          <sphereGeometry args={[0.82, 28, 28]} />
-          <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : '#fff8e1'} />
+          <sphereGeometry args={[2.35, 32, 32]} />
+          <meshBasicMaterial color={sky.isStorm ? '#cbd5e1' : '#fff8e1'} fog={false} />
         </mesh>
-        <sprite scale={[4.4, 4.4, 1]}>
+        <sprite scale={[12.5, 12.5, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color={sky.sunColor}
             transparent
-            opacity={Math.max(0.24, 0.9 - sky.overcast * 0.56)}
+            opacity={Math.max(0.24, 0.88 - sky.overcast * 0.56)}
             depthWrite={false}
+            fog={false}
             blending={THREE.AdditiveBlending}
           />
         </sprite>
-        <sprite scale={[9.8, 9.8, 1]}>
+        <sprite scale={[26.5, 26.5, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color={sky.goldenT > 0.25 ? '#fb923c' : '#fde68a'}
             transparent
-            opacity={Math.max(0.08, 0.34 - sky.overcast * 0.24)}
+            opacity={Math.max(0.08, 0.32 - sky.overcast * 0.22)}
             depthWrite={false}
+            fog={false}
             blending={THREE.AdditiveBlending}
           />
         </sprite>
       </group>
 
-      <group ref={moonGroupRef} position={[-12.5, elevationDeg <= -2 ? 12.2 : -14.0, -24.5]}>
+      <group ref={moonGroupRef} position={[-32.0, elevationDeg <= -2 ? 32.0 : -36.0, -64.0]}>
         <mesh rotation={[0.1, -0.45, 0.12]}>
-          <sphereGeometry args={[1.28, 36, 36]} />
+          <sphereGeometry args={[3.1, 36, 36]} />
           <meshStandardMaterial
             map={moonTex.map}
             bumpMap={moonTex.bumpMap}
-            bumpScale={0.045}
+            bumpScale={0.08}
             color="#e2e8f0"
             emissive="#94a3b8"
             emissiveMap={moonTex.map}
-            emissiveIntensity={0.62}
+            emissiveIntensity={0.65}
             roughness={0.96}
             metalness={0.0}
+            fog={false}
           />
         </mesh>
-        <sprite scale={[5.2, 5.2, 1]}>
+        <sprite scale={[12.5, 12.5, 1]}>
           <spriteMaterial
             map={sunGlowTex}
             color="#a5c4f7"
             transparent
             opacity={0.28}
             depthWrite={false}
+            fog={false}
             blending={THREE.AdditiveBlending}
           />
         </sprite>

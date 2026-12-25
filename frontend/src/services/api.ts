@@ -29,6 +29,20 @@ export const api = {
       `/models/preview/${target}?limit=${limit}`
     ),
   experiments: () => fetchJSON<{ summary: any; daily_rows: any[]; figures: string[] }>('/experiments'),
+  validation: () =>
+    fetchJSON<{
+      available: boolean;
+      running: boolean;
+      last_error: string | null;
+      summary: any;
+      daily_rows: any[];
+      figures: string[];
+    }>('/validation'),
+  runValidation: (days = 14, rampLimit = 50, budgetWh = 150) =>
+    fetchJSON<{ status: string }>(`/validation/run?days=${days}&ramp_limit=${rampLimit}&budget_wh=${budgetWh}`, {
+      method: 'POST',
+    }),
+  validationFigureUrl: (filename: string) => `${BASE}/validation/figures/${encodeURIComponent(filename)}`,
   runs: (limit = 250) => fetchJSON<{ runs: RunSummary[] }>(`/runs?limit=${limit}`),
   runDetail: (runId: string) => fetchJSON<any>(`/runs/${encodeURIComponent(runId)}`),
   runSeries: (runId: string, limit = 1440) =>

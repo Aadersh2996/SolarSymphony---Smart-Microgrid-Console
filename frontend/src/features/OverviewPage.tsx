@@ -13,6 +13,9 @@ import {
   Compass,
   Clock,
   Cpu,
+  Play,
+  Pause,
+  RotateCcw,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -46,6 +49,10 @@ interface Props {
   isLiveRunning: boolean;
   isPaused: boolean;
   launching: boolean;
+  playing: boolean;
+  onTogglePlay: () => void;
+  onResetStep: () => void;
+  onScrubStep: (idx: number) => void;
   onChangeEnv: (next: EnvironmentSettings) => void;
   onApplyEnvRun: () => void;
   onQuickWeather: (presetKey: string) => void;
@@ -98,6 +105,10 @@ export const OverviewPage: React.FC<Props> = ({
   isLiveRunning,
   isPaused,
   launching,
+  playing,
+  onTogglePlay,
+  onResetStep,
+  onScrubStep,
   onChangeEnv,
   onApplyEnvRun,
   onQuickWeather,
@@ -437,6 +448,38 @@ export const OverviewPage: React.FC<Props> = ({
               grassCount={grassCount}
               shadowMapSize={shadowMapSize}
             />
+          </div>
+
+          <div className="panel px-3 py-2 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onResetStep}
+              className="p-1.5 rounded-md ss-btn-ghost"
+              title="Jump to step 0"
+              aria-label="Reset playback to start"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onTogglePlay}
+              className="px-3 py-1 rounded-md ss-btn-primary text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+            >
+              {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              {playing ? 'Pause' : 'Play'}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, steps.length - 1)}
+              value={Math.min(currentStepIdx, Math.max(0, steps.length - 1))}
+              onChange={(e) => onScrubStep(Number(e.target.value))}
+              className="flex-1 accent-indigo-500 cursor-pointer"
+              aria-label="Simulation timeline scrubber"
+            />
+            <span className="text-[10px] font-mono text-slate-400 tabular-nums shrink-0">
+              Step {currentStepIdx} / {Math.max(0, steps.length - 1)}
+            </span>
           </div>
 
           <div className="panel px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">

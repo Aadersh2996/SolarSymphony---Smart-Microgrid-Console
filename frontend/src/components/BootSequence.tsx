@@ -20,6 +20,7 @@ export const BootSequence: React.FC<Props> = ({
   onComplete,
 }) => {
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const bgRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLDivElement | null>(null);
   const orbitRef = useRef<HTMLDivElement | null>(null);
   const pulseRef = useRef<HTMLDivElement | null>(null);
@@ -69,6 +70,13 @@ export const BootSequence: React.FC<Props> = ({
     }
 
     const ctx = gsap.context(() => {
+      if (bgRef.current) {
+        gsap.fromTo(
+          bgRef.current,
+          { scale: 1.12, opacity: 0.78 },
+          { scale: 1.18, opacity: 1, duration: 2.0, ease: 'power1.out', force3D: true }
+        );
+      }
       gsap.to(orbitRef.current, {
         rotation: 360,
         duration: 8,
@@ -123,12 +131,45 @@ export const BootSequence: React.FC<Props> = ({
       aria-label="Initializing SolarSymphony"
     >
       <div
+        ref={bgRef}
+        className="absolute inset-0 bg-cover bg-center pointer-events-none will-change-[transform,opacity]"
+        style={{
+          backgroundImage: dark ? "url('/bg-dark.jpg')" : "url('/bg-light.jpg')",
+          filter: dark
+            ? 'blur(5px) brightness(0.72) saturate(1.24)'
+            : 'blur(5px) brightness(1.02) saturate(1.06)',
+        }}
+        aria-hidden="true"
+      />
+      <div
         className="absolute inset-0 pointer-events-none"
         style={{
           backgroundImage: dark
-            ? 'radial-gradient(circle at 50% 46%, rgba(34,211,238,0.18), rgba(245,158,11,0.06) 36%, transparent 66%)'
-            : 'radial-gradient(circle at 50% 46%, rgba(245,158,11,0.22), rgba(2,132,199,0.08) 36%, transparent 66%)',
+            ? 'radial-gradient(circle at 50% 48%, rgba(4,9,20,0.78) 0%, rgba(4,9,20,0.46) 32%, rgba(6,16,34,0.22) 66%, rgba(4,9,20,0.58) 100%)'
+            : 'radial-gradient(circle at 50% 48%, rgba(244,248,253,0.78) 0%, rgba(235,244,252,0.48) 32%, rgba(220,236,250,0.24) 68%, rgba(232,241,250,0.58) 100%)',
         }}
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 pointer-events-none opacity-[0.18]"
+        style={{
+          backgroundImage: dark
+            ? 'linear-gradient(rgba(34,211,238,0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,0.22) 1px, transparent 1px)'
+            : 'linear-gradient(rgba(2,132,199,0.18) 1px, transparent 1px), linear-gradient(90deg, rgba(2,132,199,0.18) 1px, transparent 1px)',
+          backgroundSize: '64px 64px',
+          maskImage: 'radial-gradient(circle at 50% 50%, black 0%, transparent 68%)',
+          WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 0%, transparent 68%)',
+        }}
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: dark
+            ? 'radial-gradient(circle at 50% 46%, rgba(34,211,238,0.20), rgba(245,158,11,0.08) 34%, transparent 64%)'
+            : 'radial-gradient(circle at 50% 46%, rgba(245,158,11,0.22), rgba(2,132,199,0.10) 34%, transparent 64%)',
+        }}
+        aria-hidden="true"
       />
 
       <div

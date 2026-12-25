@@ -229,6 +229,78 @@ def get_experiments() -> dict[str, Any]:
     return {"summary": summary, "daily_rows": daily, "figures": figs}
 
 
+_val_lock = threading.Lock()
+_val_running = False
+_val_error: str | None = None
+
+
+@app.get("/validation")
+def get_validation() -> dict[str, Any]:
+    sum_path = Path("experiments/validation/validation_summary.json")
+    daily_path = Path("experiments/validation/daily_results.csv")
+    fig_dir = Path("reports/validation/figures")
+    summary = json.loads(sum_path.read_text(encoding="utf-8")) if sum_path.exists() else None
+    daily = pd.read_csv(daily_path).to_dict(orient="records") if daily_path.exists() else []
+    figs = sorted(p.name for p in fig_dir.glob("*.png")) if fig_dir.exists() else []
+    with _val_lock:
+        running = _val_running
+        err = _val_error
+    return {
+        "available": summary is not None,
+        "running": running,
+        "last_error": err,
+        "summary": summary,
+        "daily_rows": daily,
+        "figures": figs,
+    }
+
+
+@app.get("/validation/figures/{filename}")
+def get_validation_figure(filename: str) -> FileResponse:
+    if "/" in filename or "\\" in filename or ".." in filename or not filename.endswith(".png"):
+        raise _error(422, "invalid_filename", "Invalid figure filename.")
+    p = Path("reports/validation/figures") / filename
+    if not p.exists():
+        raise _error(404, "figure_not_found", f"Validation figure '{filename}' not found.")
+    return FileResponse(str(p), media_type="image/png")
+
+
+@app.post("/validation/run", status_code=202)
+def trigger_validation_run(
+    days: int = Query(default=14, ge=3, le=30),
+    ramp_limit: float = Query(default=50.0, ge=10.0, le=200.0),
+    budget_wh: float = Query(default=150.0, ge=25.0, le=1000.0),
+) -> dict[str, Any]:
+    global _val_running, _val_error
+    with _val_lock:
+        if _val_running:
+            raise _error(
+                409, "validation_running", "Conference validation run already in progress."
+            )
+        _val_running = True
+        _val_error = None
+
+    def _worker() -> None:
+        global _val_running, _val_error
+        try:
+            from microgrid.experiments.validation import run_conference_validation
+
+            run_conference_validation(
+                eval_days=days,
+                primary_ramp_w_per_min=ramp_limit,
+                matched_budget_wh=budget_wh,
+            )
+        except Exception as exc:
+            with _val_lock:
+                _val_error = f"{type(exc).__name__}: {exc}"
+        finally:
+            with _val_lock:
+                _val_running = False
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return {"status": "started", "days": days, "ramp_limit": ramp_limit, "budget_wh": budget_wh}
+
+
 @app.get("/figures/{filename}")
 def get_figure(filename: str) -> FileResponse:
     if "/" in filename or "\\" in filename or ".." in filename:

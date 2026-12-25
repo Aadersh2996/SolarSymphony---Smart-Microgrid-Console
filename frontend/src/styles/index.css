@@ -4,31 +4,31 @@
 
 :root {
   color-scheme: light;
-  --ss-bg-base: #e7eef6;
-  --ss-surface: rgba(255, 255, 255, 0.78);
-  --ss-surface-strong: rgba(255, 255, 255, 0.90);
-  --ss-surface-elevated: rgba(244, 248, 252, 0.84);
-  --ss-sidebar: rgba(249, 251, 254, 0.56);
-  --ss-header: rgba(249, 251, 254, 0.62);
-  --ss-border: rgba(15, 23, 42, 0.11);
-  --ss-border-strong: rgba(15, 23, 42, 0.20);
-  --ss-highlight: rgba(255, 255, 255, 0.92);
-  --ss-text: #0b1322;
+  --ss-bg-base: #e9f0f7;
+  --ss-surface: rgba(255, 255, 255, 0.84);
+  --ss-surface-strong: rgba(255, 255, 255, 0.95);
+  --ss-surface-elevated: rgba(242, 247, 253, 0.90);
+  --ss-sidebar: rgba(248, 251, 255, 0.72);
+  --ss-header: rgba(248, 251, 255, 0.78);
+  --ss-border: rgba(15, 23, 42, 0.10);
+  --ss-border-strong: rgba(2, 132, 199, 0.34);
+  --ss-highlight: rgba(255, 255, 255, 0.96);
+  --ss-text: #0a1220;
   --ss-text-secondary: #1e293b;
   --ss-text-muted: #475569;
   --ss-text-faint: #64748b;
   --ss-solar: #d97706;
-  --ss-solar-soft: rgba(217, 119, 6, 0.12);
+  --ss-solar-soft: rgba(217, 119, 6, 0.14);
   --ss-grid: #0284c7;
-  --ss-grid-soft: rgba(2, 132, 199, 0.11);
+  --ss-grid-soft: rgba(2, 132, 199, 0.12);
   --ss-batt: #059669;
-  --ss-batt-soft: rgba(5, 150, 105, 0.11);
+  --ss-batt-soft: rgba(5, 150, 105, 0.12);
   --ss-danger: #be123c;
-  --ss-danger-soft: rgba(190, 18, 60, 0.10);
+  --ss-danger-soft: rgba(190, 18, 60, 0.11);
   --ss-indigo: #4f46e5;
-  --ss-spot: rgba(2, 132, 199, 0.10);
-  --ss-shadow: 0 10px 30px -14px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.05);
-  --ss-grid-line: rgba(15, 23, 42, 0.04);
+  --ss-spot: rgba(2, 132, 199, 0.11);
+  --ss-shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ss-grid-line: rgba(15, 23, 42, 0.036);
   --ss-scrim: linear-gradient(
     180deg,
     rgba(235, 243, 251, 0.50) 0%,
@@ -45,31 +45,31 @@
 
 .dark {
   color-scheme: dark;
-  --ss-bg-base: #040810;
-  --ss-surface: rgba(8, 15, 27, 0.76);
-  --ss-surface-strong: rgba(11, 20, 36, 0.88);
-  --ss-surface-elevated: rgba(15, 25, 43, 0.78);
-  --ss-sidebar: rgba(5, 11, 21, 0.62);
-  --ss-header: rgba(5, 11, 21, 0.68);
-  --ss-border: rgba(148, 163, 184, 0.15);
-  --ss-border-strong: rgba(56, 189, 248, 0.26);
-  --ss-highlight: rgba(255, 255, 255, 0.08);
+  --ss-bg-base: #030710;
+  --ss-surface: rgba(7, 14, 26, 0.80);
+  --ss-surface-strong: rgba(10, 19, 36, 0.92);
+  --ss-surface-elevated: rgba(13, 24, 44, 0.82);
+  --ss-sidebar: rgba(4, 9, 19, 0.72);
+  --ss-header: rgba(4, 9, 19, 0.76);
+  --ss-border: rgba(148, 163, 184, 0.14);
+  --ss-border-strong: rgba(34, 211, 238, 0.34);
+  --ss-highlight: rgba(186, 230, 253, 0.09);
   --ss-text: #f1f5f9;
   --ss-text-secondary: #cbd5e1;
   --ss-text-muted: #94a3b8;
   --ss-text-faint: #64748b;
   --ss-solar: #f59e0b;
-  --ss-solar-soft: rgba(245, 158, 11, 0.14);
+  --ss-solar-soft: rgba(245, 158, 11, 0.15);
   --ss-grid: #22d3ee;
-  --ss-grid-soft: rgba(34, 211, 238, 0.13);
+  --ss-grid-soft: rgba(34, 211, 238, 0.15);
   --ss-batt: #10b981;
-  --ss-batt-soft: rgba(16, 185, 129, 0.13);
+  --ss-batt-soft: rgba(16, 185, 129, 0.15);
   --ss-danger: #fb7185;
-  --ss-danger-soft: rgba(244, 63, 94, 0.14);
+  --ss-danger-soft: rgba(244, 63, 94, 0.15);
   --ss-indigo: #818cf8;
-  --ss-spot: rgba(34, 211, 238, 0.13);
-  --ss-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  --ss-grid-line: rgba(56, 189, 248, 0.038);
+  --ss-spot: rgba(34, 211, 238, 0.15);
+  --ss-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  --ss-grid-line: rgba(56, 189, 248, 0.042);
   --ss-scrim: linear-gradient(
     180deg,
     rgba(4, 8, 16, 0.56) 0%,
@@ -195,17 +195,34 @@ html.lenis body {
   overflow: hidden;
   background-color: var(--ss-surface);
   border: 1px solid var(--ss-border);
-  border-radius: 0.75rem;
-  backdrop-filter: blur(10px) saturate(125%);
-  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  border-radius: 0.875rem;
+  backdrop-filter: blur(12px) saturate(132%);
+  -webkit-backdrop-filter: blur(12px) saturate(132%);
   box-shadow:
     inset 0 1px 0 var(--ss-highlight),
     var(--ss-shadow);
   transition:
-    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     background-color 0.25s ease;
+}
+
+.panel::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--ss-highlight), transparent);
+  opacity: 0.7;
+  z-index: 2;
+}
+
+.panel:hover {
+  border-color: var(--ss-border-strong);
 }
 
 .panel::before {

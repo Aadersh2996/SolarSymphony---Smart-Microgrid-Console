@@ -136,24 +136,33 @@ def synthesize_weather_series(
         az[i] = pos.azimuth_deg
         ghi_clear[i] = clear_sky_ghi_wm2(pos.cos_zenith)
 
-    drift_rate = max(0.01, min(0.25, 0.02 + wind_speed_ms * 0.008))
+    drift_rate = max(0.01, min(0.18, 0.015 + wind_speed_ms * 0.005))
     cloud_wave = np.zeros(n, dtype=float)
-    if cloud_coverage_pct > 0.5:
+    if 3.0 < cloud_coverage_pct < 94.0:
         raw = np.zeros(n, dtype=float)
         for i in range(1, n):
-            raw[i] = 0.94 * raw[i - 1] + rng.normal(0.0, 1.0)
-        raw = raw / max(1e-6, float(np.std(raw)))
+            raw[i] = 0.97 * raw[i - 1] + rng.normal(0.0, 1.0)
+        std = float(np.std(raw))
+        if std > 1e-6:
+            raw = raw / std
         t_idx = np.arange(n, dtype=float)
-        periodic = 0.55 * np.sin(2.0 * math.pi * t_idx * drift_rate / 15.0)
-        cloud_wave = (0.55 * periodic + 0.45 * np.clip(raw, -2.0, 2.0)) * min(
-            22.0, max(4.0, cloud_coverage_pct * 0.25)
-        )
+        periodic = 0.55 * np.sin(2.0 * math.pi * t_idx * drift_rate / 20.0)
+        amp = min(8.0, max(1.8, cloud_coverage_pct * 0.09))
+        cloud_wave = (0.55 * periodic + 0.45 * np.clip(raw, -1.6, 1.6)) * amp
 
     clouds = np.clip(cloud_coverage_pct + cloud_wave, 0.0, 100.0)
     dens = np.full(n, max(0.0, min(1.0, cloud_density)), dtype=float)
-    wind_spd = np.clip(
-        wind_speed_ms + rng.normal(0.0, max(0.1, wind_speed_ms * 0.08), n), 0.0, 40.0
-    )
+
+    wind_wave = np.zeros(n, dtype=float)
+    if wind_speed_ms > 0.2:
+        wraw = np.zeros(n, dtype=float)
+        for i in range(1, n):
+            wraw[i] = 0.92 * wraw[i - 1] + rng.normal(0.0, 1.0)
+        wstd = float(np.std(wraw))
+        if wstd > 1e-6:
+            wraw = wraw / wstd
+        wind_wave = np.clip(wraw, -1.8, 1.8) * max(0.1, wind_speed_ms * 0.04)
+    wind_spd = np.clip(wind_speed_ms + wind_wave, 0.0, 40.0)
     wind_dir = np.full(n, wind_direction_deg % 360.0, dtype=float)
 
     diurnal_temp = np.array(

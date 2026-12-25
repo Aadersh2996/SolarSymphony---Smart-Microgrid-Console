@@ -15,6 +15,8 @@ import {
 import { MicrogridSchematic2D } from './MicrogridSchematic2D';
 import { SkyAndWeather } from './SkyAndWeather';
 import { NatureEnvironment } from './NatureEnvironment';
+import { CityDistrict } from './CityDistrict';
+import { HomeEnergyFlow } from './HomeEnergyFlow';
 import {
   createBatteryCabinetTexture,
   createSolarPanelTextureHD,
@@ -30,6 +32,8 @@ export type CameraPreset =
   | 'grid'
   | 'aerial'
   | 'landscape';
+
+export type SceneWorld = 'nature' | 'city' | 'flow';
 
 export interface SceneProps {
   step: StepRow | null;
@@ -78,6 +82,17 @@ const CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; targ
   grid: { pos: [7.2, 3.5, 4.5], target: [3.95, 1.45, 0.65] },
   aerial: { pos: [0.2, 11.4, 4.8], target: [0.0, 0.25, -0.5] },
   landscape: { pos: [13.5, 4.8, 14.5], target: [-0.6, 1.4, -1.8] },
+};
+
+const CITY_CAMERA_TARGETS: Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number] }> = {
+  overview: { pos: [-27.5, 12.0, 14.0], target: [-3.5, 1.5, -5.0] },
+  ground: { pos: [-16.0, 3.8, 14.5], target: [-6.5, 1.8, -5.5] },
+  solar: { pos: [-30.0, 8.2, 4.0], target: [-20.0, 0.8, -4.0] },
+  battery: { pos: [-15.8, 4.8, 13.0], target: [-9.2, 1.1, 5.2] },
+  building: { pos: [4.5, 8.5, 12.5], target: [5.5, 2.2, -3.5] },
+  grid: { pos: [-19.5, 7.6, -21.5], target: [-9.2, 1.8, -9.5] },
+  aerial: { pos: [-4.0, 29.0, 16.0], target: [-4.0, 0.0, -4.0] },
+  landscape: { pos: [26.0, 14.0, 18.0], target: [-4.5, 1.2, -5.0] },
 };
 
 const SCROLL_KEYFRAMES: { t: number; pos: [number, number, number]; target: [number, number, number] }[] = [
@@ -300,6 +315,7 @@ function CatenaryWire({
 
 function CameraController({
   preset,
+  worldMode,
   resetSignal,
   scrollProgress,
   followScroll,
@@ -307,6 +323,7 @@ function CameraController({
   onUserOrbit,
 }: {
   preset: CameraPreset;
+  worldMode: SceneWorld;
   resetSignal: number;
   scrollProgress: number | null;
   followScroll: boolean;
@@ -320,17 +337,18 @@ function CameraController({
   const snapping = useRef(true);
 
   useEffect(() => {
-    const cfg = CAMERA_TARGETS[preset];
+    const table = worldMode === 'city' ? CITY_CAMERA_TARGETS : CAMERA_TARGETS;
+    const cfg = table[preset] ?? table.overview;
     desiredPos.current.set(...cfg.pos);
     desiredTarget.current.set(...cfg.target);
     snapping.current = true;
-  }, [preset, resetSignal]);
+  }, [preset, worldMode, resetSignal]);
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;
     if (!controls) return;
 
-    if (followScroll && scrollProgress !== null && scrollProgress >= 0 && scrollProgress <= 1) {
+    if (worldMode === 'nature' && followScroll && scrollProgress !== null && scrollProgress >= 0 && scrollProgress <= 1) {
       const p = scrollProgress;
       let a = SCROLL_KEYFRAMES[0];
       let b = SCROLL_KEYFRAMES[SCROLL_KEYFRAMES.length - 1];
@@ -379,7 +397,7 @@ function CameraController({
       enableDamping
       dampingFactor={0.068}
       minDistance={3.0}
-      maxDistance={18.5}
+      maxDistance={worldMode === 'city' ? 52 : 18.5}
       maxPolarAngle={Math.PI / 2.08}
       onStart={() => {
         snapping.current = false;
@@ -998,6 +1016,7 @@ function MicrogridRig({
 
 export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
   const [force2D, setForce2D] = useState(false);
+  const [worldMode, setWorldMode] = useState<SceneWorld>('nature');
   const [localPreset, setLocalPreset] = useState<CameraPreset>(props.cameraPreset ?? 'overview');
   const [resetSignal, setResetSignal] = useState(0);
   const [showLabels, setShowLabels] = useState(true);
@@ -1015,7 +1034,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
     }
   }, []);
 
-  const usePreview = props.env?.visualPreview === true;
+  const usePreview = props.env?.visualPreview === true && !props.env?.syncToClock;
   const fallbackSun = useMemo(() => {
     const isReplay = props.step?.mode === 'replay';
     const lat = usePreview
@@ -1101,6 +1120,29 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             <span className={`w-1.5 h-1.5 rounded-full ${usePreview ? 'bg-amber-500' : 'bg-emerald-500 ss-live-dot'}`} />
             {usePreview ? 'Visual Preview · Env Controls' : '3D Telemetry · Simulated Plant'}
           </span>
+          <div className="inline-flex items-center rounded-full bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm p-0.5 text-[9.5px] font-mono">
+            {([
+              ['nature', 'Nature'],
+              ['city', 'City'],
+              ['flow', 'Flow'],
+            ] as [SceneWorld, string][]).map(([id, lbl]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setWorldMode(id);
+                  if (id !== 'flow') setResetSignal((n) => n + 1);
+                }}
+                className={`px-2 py-0.5 rounded-full uppercase font-semibold transition ${
+                  worldMode === id
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'text-slate-700 dark:text-slate-200 hover:text-cyan-500'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
           <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-white/85 dark:bg-slate-950/80 backdrop-blur-md border border-slate-300/75 dark:border-slate-600/65 shadow-sm text-[10px] font-mono text-slate-800 dark:text-slate-200 tabular-nums font-medium">
             Sun {elevDeg.toFixed(0)}° · Cloud {cloudCov.toFixed(0)}% · Wind {windSpd.toFixed(1)} m/s
           </span>
@@ -1171,15 +1213,41 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
         </div>
       )}
 
+      {!props.compact && props.step && worldMode !== 'flow' && (
+        <div className="absolute bottom-11 right-3 z-10 hidden sm:block px-3 py-2 rounded-lg bg-white/90 dark:bg-slate-950/85 backdrop-blur-md border border-slate-300/80 dark:border-slate-600/70 shadow-sm text-[10px] font-mono">
+          <div className="text-[8.5px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Power Flow · Simulated
+          </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 tabular-nums">
+            <span className="text-amber-600 dark:text-amber-400 font-semibold">PV {props.step.pv_w.toFixed(1)} W</span>
+            <span className="text-sky-600 dark:text-sky-400 font-semibold">Load {props.step.load_w.toFixed(1)} W</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+              {props.step.applied_b_w > 1 ? `Dis ${props.step.applied_b_w.toFixed(1)}` : props.step.applied_b_w < -1 ? `Chg ${Math.abs(props.step.applied_b_w).toFixed(1)}` : `Idle ${Math.abs(props.step.applied_b_w).toFixed(1)}`} W
+            </span>
+            <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
+              {props.step.grid_w >= 0 ? 'Imp' : 'Exp'} {Math.abs(props.step.grid_w).toFixed(1)} W
+            </span>
+          </div>
+        </div>
+      )}
+
       <div className="absolute bottom-3 right-3 z-10 hidden md:block px-2.5 py-1 rounded-md bg-white/85 dark:bg-slate-950/80 backdrop-blur-md border border-slate-300/75 dark:border-slate-600/65 shadow-sm text-[10px] font-mono text-slate-800 dark:text-slate-200">
-        Click asset to inspect · Drag to orbit · Scroll to zoom
+        {worldMode === 'flow' ? 'Click any node to inspect · SVG Power Flow' : 'Click asset to inspect · Drag to orbit · Scroll to zoom'}
       </div>
 
+      {worldMode === 'flow' ? (
+        <HomeEnergyFlow
+          step={props.step}
+          dark={props.dark}
+          reducedMotion={props.reducedMotion}
+          onSelectNode={props.onSelectNode}
+        />
+      ) : (
       <WebGLErrorBoundary fallback={<MicrogridSchematic2D {...props} />}>
         <Canvas
           key={`${props.qualityLabel ?? 'high'}-${props.shadowMapSize ?? 2048}`}
           shadows
-          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 44, near: 0.2, far: 140 }}
+          camera={{ position: CAMERA_TARGETS.overview.pos, fov: 44, near: 0.2, far: 185 }}
           dpr={props.dpr ?? [1.35, 1.5]}
           gl={{
             antialias: (props.qualityLabel ?? 'high') !== 'performance',
@@ -1202,37 +1270,57 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
             shadowMapSize={props.shadowMapSize ?? 2048}
             envScale={props.envScale ?? 1.0}
             rainCount={props.rainCount ?? 380}
+            fogNear={worldMode === 'city' ? 52 : 22}
+            fogFar={worldMode === 'city' ? 132 : 62}
           />
-          <NatureEnvironment
-            elevationDeg={elevDeg}
-            cloudCoveragePct={cloudCov}
-            cloudDensity={cloudDens}
-            windSpeedMs={windSpd}
-            windDirectionDeg={windDir}
-            reducedMotion={!!props.reducedMotion}
-            grassCount={props.grassCount ?? 1500}
-            particleCount={props.particleCount ?? 100}
-          />
-          <MicrogridRig
-            step={props.step}
-            selectedNode={props.selectedNode}
-            onSelectNode={props.onSelectNode}
-            reducedMotion={!!props.reducedMotion}
-            dark={elevDeg < 4}
-            showLabels={showLabels}
-            isWet={cloudCov >= 78 && cloudDens >= 0.78}
-          />
-          <ContactShadows
-            position={[0, -0.33, 0]}
-            opacity={0.32}
-            scale={16}
-            blur={2.2}
-            far={5}
-            frames={1}
-            resolution={256}
-          />
+          {worldMode === 'city' ? (
+            <CityDistrict
+              night={elevDeg < 4}
+              isWet={cloudCov >= 78 && cloudDens >= 0.78}
+              showLabels={showLabels}
+              onSelect={props.onSelectNode}
+              soc={props.step?.soc_after ?? 0.5}
+              batteryW={props.step?.applied_b_w ?? 0}
+              pvW={props.step?.pv_w ?? 0}
+              gridW={props.step?.grid_w ?? 0}
+              loadW={props.step?.load_w ?? 0}
+              reducedMotion={!!props.reducedMotion}
+            />
+          ) : (
+            <>
+              <NatureEnvironment
+                elevationDeg={elevDeg}
+                cloudCoveragePct={cloudCov}
+                cloudDensity={cloudDens}
+                windSpeedMs={windSpd}
+                windDirectionDeg={windDir}
+                reducedMotion={!!props.reducedMotion}
+                grassCount={props.grassCount ?? 1500}
+                particleCount={props.particleCount ?? 100}
+              />
+              <MicrogridRig
+                step={props.step}
+                selectedNode={props.selectedNode}
+                onSelectNode={props.onSelectNode}
+                reducedMotion={!!props.reducedMotion}
+                dark={elevDeg < 4}
+                showLabels={showLabels}
+                isWet={cloudCov >= 78 && cloudDens >= 0.78}
+              />
+              <ContactShadows
+                position={[0, -0.33, 0]}
+                opacity={0.32}
+                scale={16}
+                blur={2.2}
+                far={5}
+                frames={1}
+                resolution={256}
+              />
+            </>
+          )}
           <CameraController
             preset={localPreset}
+            worldMode={worldMode}
             resetSignal={resetSignal}
             scrollProgress={props.scrollProgress ?? null}
             followScroll={!!props.followScroll}
@@ -1267,6 +1355,7 @@ export const MicrogridScene3D: React.FC<SceneProps> = (props) => {
           )}
         </Canvas>
       </WebGLErrorBoundary>
+      )}
     </div>
   );
 };

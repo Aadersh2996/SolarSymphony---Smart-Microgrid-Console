@@ -262,3 +262,54 @@ def paired_daily_summary(values_a: list[float], values_b: list[float]) -> dict[s
         "b_improved_days": int((diff < 0.0).sum()),
         "b_worsened_days": int((diff > 0.0).sum()),
     }
+
+
+def empirical_cvar(values: list[float] | np.ndarray, alpha: float = 0.90) -> float:
+    """Exact finite-sample Rockafellar-Uryasev CVaR at tail level alpha."""
+    arr = np.asarray(values, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    if arr.size == 0:
+        return 0.0
+    if not (0.0 < alpha < 1.0):
+        raise ValueError(f"alpha must lie in (0, 1), got {alpha}")
+    sorted_vals = np.sort(arr)
+    candidates = np.unique(sorted_vals)
+    # Vectorized z + mean(max(loss - z, 0)) / (1 - alpha)
+    tail = np.maximum(0.0, sorted_vals[None, :] - candidates[:, None]).mean(axis=1)
+    return float(np.min(candidates + tail / (1.0 - alpha)))
+
+
+def day_block_bootstrap_ci(
+    values_a: list[float] | np.ndarray,
+    values_b: list[float] | np.ndarray,
+    *,
+    n_boot: int = 2000,
+    seed: int = 42,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Paired day-block bootstrap CI for delta = B - A across independent episode/day summaries."""
+    a = np.asarray(values_a, dtype=float)
+    b = np.asarray(values_b, dtype=float)
+    if len(a) != len(b) or len(a) == 0:
+        return {"n_days": 0}
+    diff = b - a
+    n = len(diff)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(n_boot, n))
+    boot_means = diff[idx].mean(axis=1)
+    lo = float(np.quantile(boot_means, alpha / 2.0))
+    hi = float(np.quantile(boot_means, 1.0 - alpha / 2.0))
+    return {
+        "n_days": int(n),
+        "n_boot": int(n_boot),
+        "mean_a": round(float(a.mean()), 4),
+        "mean_b": round(float(b.mean()), 4),
+        "mean_delta_b_minus_a": round(float(diff.mean()), 4),
+        "median_delta": round(float(np.median(diff)), 4),
+        "ci95_low": round(lo, 4),
+        "ci95_high": round(hi, 4),
+        "p_b_lt_a": round(float((boot_means < 0.0).mean()), 4),
+        "b_improved_days": int((diff < -1e-9).sum()),
+        "b_tied_days": int((np.abs(diff) <= 1e-9).sum()),
+        "b_worsened_days": int((diff > 1e-9).sum()),
+    }

@@ -19,7 +19,9 @@ ControllerName = Literal[
     "reactive_ramp",
     "fixed_reserve",
     "forecast_aware",
+    "forecast_smoothing",
     "adaptive_reserve",
+    "scenario_risk",
 ]
 LoadPriority = Literal["critical", "important", "flexible"]
 
@@ -328,14 +330,17 @@ class RunCreateRequest(BaseModel):
     seed: int = Field(default=42, ge=0, le=2_147_483_647)
     ramp_limit_w_per_min: float = Field(default=100.0, ge=0.0, le=5000.0)
     capacity_wh: float = Field(default=500.0, gt=0.0, le=1_000_000.0)
+    grid_mode: Literal["scenario", "limited", "disconnected"] = "scenario"
     grid_import_limit_w: float | None = Field(default=None, ge=0.0)
     enable_dr: bool = True
     enable_fault_checks: bool = True
     replay_delay_ms: float = Field(default=0.0, ge=0.0, le=2000.0)
     model_name: str | None = None
-    error_block_mode: Literal["ordered", "iid"] = "ordered"
+    error_block_mode: Literal["ordered", "regime", "permuted", "iid", "zero_error"] = "ordered"
     enable_reserve_check: bool = True
     reserve_percentile: float = Field(default=0.90, gt=0.0, lt=1.0)
+    throughput_budget_wh: float | None = Field(default=None, gt=0.0)
+    terminal_target_soc: float | None = Field(default=None, ge=0.0, le=1.0)
     latitude_deg: float | None = Field(default=None, ge=-90.0, le=90.0)
     longitude_deg: float | None = Field(default=None, ge=-180.0, le=180.0)
     start_time_utc: str | None = Field(default=None, max_length=40)
@@ -347,6 +352,16 @@ class RunCreateRequest(BaseModel):
     ambient_temp_c: float | None = Field(default=None, ge=-30.0, le=55.0)
     base_load_w: float | None = Field(default=None, ge=0.0, le=10000.0)
     irradiance_override_wm2: float | None = Field(default=None, ge=0.0, le=1400.0)
+
+    @model_validator(mode="after")
+    def validate_cloud_and_grid_settings(self) -> RunCreateRequest:
+        if (self.cloud_coverage_pct is None) != (self.cloud_density is None):
+            raise ValueError("Cloud coverage and density must be supplied together.")
+        if self.cloud_coverage_pct is not None and self.mode != "scenario":
+            raise ValueError("Cloud overrides apply to synthetic scenarios only.")
+        if self.grid_mode == "limited" and self.grid_import_limit_w is None:
+            raise ValueError("grid_import_limit_w is required when grid_mode='limited'.")
+        return self
 
 
 class APIErrorResponse(BaseModel):

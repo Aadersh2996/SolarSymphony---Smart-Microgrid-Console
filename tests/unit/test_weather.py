@@ -65,3 +65,21 @@ def test_scenario_env_overrides_are_reproducible_and_bounded() -> None:
     assert (df1["pv_w"] >= 0.0).all()
     assert df1["irradiance_wm2"].max() > 600.0
     assert (df1["cloud_coverage_pct"] >= 0.0).all() and (df1["cloud_coverage_pct"] <= 100.0).all()
+
+
+def test_storm_and_clear_weather_stay_stable_without_flicker() -> None:
+    df_storm, _ = generate_scenario(
+        "cloud_ramp",
+        duration_steps=120,
+        seed=102,
+        latitude_deg=13.0827,
+        longitude_deg=80.2707,
+        start_time_utc=datetime(2026, 6, 1, 8, 30, tzinfo=timezone.utc),
+        pv_capacity_w=420.0,
+        cloud_coverage_pct=98.0,
+        cloud_density=0.96,
+        wind_speed_ms=14.0,
+        ambient_temp_c=21.0,
+    )
+    assert (df_storm["cloud_coverage_pct"] >= 94.0).all()
+    assert df_storm["wind_speed_ms"].std() < 1.0

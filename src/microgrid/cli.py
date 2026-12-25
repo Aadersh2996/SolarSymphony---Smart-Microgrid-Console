@@ -45,7 +45,7 @@ def _cmd_data(args: argparse.Namespace) -> int:
         download_nasa_power_context,
         download_nist_nzertf,
         inspect_raw_nist,
-        prepare_nist_dataset,
+        prepare_nist_nzertf_y2_full,
     )
 
     if args.action == "download":
@@ -79,7 +79,7 @@ def _cmd_data(args: argparse.Namespace) -> int:
         )
         return 0
     if args.action == "prepare":
-        res = prepare_nist_dataset(args.config)
+        res = prepare_nist_nzertf_y2_full()
         print(
             json.dumps(
                 {
@@ -177,14 +177,43 @@ def _cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_validate(args: argparse.Namespace) -> int:
+    from microgrid.experiments.validation import run_conference_validation
+
+    res = run_conference_validation(
+        output_dir=args.output,
+        figures_dir=args.figures,
+        eval_days=args.days,
+        primary_ramp_w_per_min=args.ramp_limit,
+        matched_budget_wh=args.budget_wh,
+    )
+    print(
+        json.dumps(
+            {
+                "elapsed_seconds": res["elapsed_seconds"],
+                "summary_by_controller": res["summary_by_controller"],
+                "decision_matrix": res["decision_matrix"],
+                "figures": res["figures"],
+                "output": str(Path(args.output) / "validation_summary.json"),
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def _cmd_report(args: argparse.Namespace) -> int:
     from microgrid.reporting.docx_report import generate_academic_docx
     from microgrid.reporting.figures import generate_all_figures
     from microgrid.reporting.publication_bundle import generate_publication_bundle
+    from microgrid.reporting.validation_addendum import generate_validation_addendum_docx
 
     figs = generate_all_figures()
     pub = generate_publication_bundle()
     out_docx = generate_academic_docx(output_path=args.output)
+    addendum_path: str | None = None
+    if Path("experiments/validation/validation_summary.json").exists():
+        addendum_path = str(generate_validation_addendum_docx())
     print(
         json.dumps(
             {
@@ -192,6 +221,7 @@ def _cmd_report(args: argparse.Namespace) -> int:
                 "pub_patent_figures": len(pub["figures"]),
                 "tables_exported": len(pub["tables"]),
                 "docx_path": str(out_docx),
+                "validation_addendum_path": addendum_path,
             },
             indent=2,
         )
@@ -244,6 +274,17 @@ def build_parser() -> argparse.ArgumentParser:
     sp_c = sub.add_parser("compare", help="Run full locked comparison & ablation experiment suite.")
     sp_c.add_argument("--config", default="configs/scenarios.yaml")
     sp_c.set_defaults(func=_cmd_compare)
+
+    sp_v = sub.add_parser(
+        "validate",
+        help="Run conference validation harness (matched budget, CVaR scenario_risk, ablations & figures).",
+    )
+    sp_v.add_argument("--output", default="experiments/validation")
+    sp_v.add_argument("--figures", default="reports/validation/figures")
+    sp_v.add_argument("--days", type=int, default=14)
+    sp_v.add_argument("--ramp-limit", type=float, default=50.0)
+    sp_v.add_argument("--budget-wh", type=float, default=150.0)
+    sp_v.set_defaults(func=_cmd_validate)
 
     sp_rep = sub.add_parser("report", help="Generate publication figures and academic DOCX report.")
     sp_rep.add_argument("--run", default=None)

@@ -9,6 +9,10 @@ import numpy as np
 from scipy.optimize import minimize
 
 from microgrid.config import ControlConfig, PlantConfig
+from microgrid.control.scenario_risk import (
+    decide_scenario_risk_detailed,
+    permute_error_blocks,
+)
 from microgrid.plant.simulator import compute_feasibility_envelope, compute_feasible_battery_bounds
 
 
@@ -260,7 +264,12 @@ def estimate_adaptive_reserves(
     base = np.asarray(net_forecast_w[:use_h], dtype=float)
     blk = blocks[:, :use_h]
 
-    if mode == "iid":
+    if mode == "zero_error":
+        return 0.0, 0.0
+
+    if mode == "permuted":
+        blk = permute_error_blocks(blk, seed=42)
+    elif mode == "iid":
         gen = rng or np.random.default_rng(42)
         n_blk = len(blk)
         reordered = np.empty_like(blk)
@@ -312,6 +321,9 @@ def decide_adaptive_reserve(
     error_block_mode_override: str | None = None,
     enable_reserve_check_override: bool | None = None,
     reserve_percentile_override: float | None = None,
+    remaining_budget_wh: float | None = None,
+    initial_budget_wh: float | None = None,
+    terminal_target_wh: float | None = None,
     rng: np.random.Generator | None = None,
 ) -> ControllerDecision:
     """Adaptive-reserve controller with ordered calibration error-block replay and optional smoothing."""
@@ -429,6 +441,56 @@ def decide_adaptive_reserve(
     )
 
 
+def decide_forecast_smoothing(
+    *,
+    battery_wh: float,
+    net_demand_now_w: float,
+    previous_grid_w: float,
+    net_forecast_w: list[float] | None,
+    cfg: PlantConfig,
+    ctrl_cfg: ControlConfig,
+    forecast_stale: bool = False,
+) -> ControllerDecision:
+    """Forecast-guided grid smoothing baseline with reserve gate disabled."""
+    fs = ctrl_cfg.get_forecast_smoothing()
+    if forecast_stale or not net_forecast_w:
+        dec = decide_reactive_ramp(
+            battery_wh=battery_wh,
+            net_demand_w=net_demand_now_w,
+            previous_grid_w=previous_grid_w,
+            cfg=cfg,
+            reason_prefix="forecast_smoothing_stale_fallback",
+        )
+        return ControllerDecision(dec.requested_b_w, dec.reason, "fallback")
+
+    env = compute_feasibility_envelope(battery_wh, net_demand_now_w, previous_grid_w, cfg)
+    if env.intersection_empty:
+        b_mand = (
+            env.feasible_max_b_w
+            if env.feasible_max_b_w < env.ramp_band_min_b_w
+            else env.feasible_min_b_w
+        )
+        return ControllerDecision(
+            requested_b_w=float(b_mand),
+            reason="forecast_smoothing_mandatory_ramp_conflict",
+            status="ok",
+            reserve_conflict=True,
+        )
+
+    f_lead = float(np.mean(net_forecast_w[: min(5, len(net_forecast_w))]))
+    target_grid = (1.0 - fs.smoothing_strength) * previous_grid_w + fs.smoothing_strength * f_lead
+    b_smooth = _closest_in_interval(
+        net_demand_now_w - target_grid,
+        env.intersection_min_b_w,
+        env.intersection_max_b_w,
+    )
+    return ControllerDecision(
+        requested_b_w=float(b_smooth),
+        reason="forecast_smoothing_no_reserve_gate",
+        status="ok",
+    )
+
+
 def build_synthetic_error_blocks(
     horizon_steps: int = 15, n_blocks: int = 200, seed: int = 42
 ) -> np.ndarray:
@@ -454,10 +516,15 @@ def compute_decision(
     net_forecast_w: list[float] | None = None,
     uncertainty_half_width_w: list[float] | None = None,
     error_blocks: np.ndarray | None = None,
+    regime_blocks: dict[str, np.ndarray] | None = None,
+    pv_now_w: float | None = None,
     forecast_stale: bool = False,
     error_block_mode_override: str | None = None,
     enable_reserve_check_override: bool | None = None,
     reserve_percentile_override: float | None = None,
+    remaining_budget_wh: float | None = None,
+    initial_budget_wh: float | None = None,
+    terminal_target_wh: float | None = None,
     rng: np.random.Generator | None = None,
 ) -> ControllerDecision:
     if controller_name == "no_battery":
@@ -513,6 +580,44 @@ def compute_decision(
             reserve_percentile_override=reserve_percentile_override,
             rng=rng,
         )
+    if controller_name == "forecast_smoothing":
+        return decide_forecast_smoothing(
+            battery_wh=battery_wh,
+            net_demand_now_w=net_demand_now_w,
+            previous_grid_w=previous_grid_w,
+            net_forecast_w=net_forecast_w,
+            cfg=cfg,
+            ctrl_cfg=ctrl_cfg,
+            forecast_stale=forecast_stale,
+        )
+    if controller_name == "scenario_risk":
+        sr_params = ctrl_cfg.get_scenario_risk()
+        mode_ovr = error_block_mode_override or sr_params.scenario_mode
+        detailed = decide_scenario_risk_detailed(
+            battery_wh=battery_wh,
+            net_demand_now_w=net_demand_now_w,
+            previous_grid_w=previous_grid_w,
+            net_forecast_w=net_forecast_w,
+            error_blocks=error_blocks,
+            cfg=cfg,
+            params=sr_params,
+            forecast_stale=forecast_stale,
+            scenario_mode_override=mode_ovr,  # type: ignore[arg-type]
+            regime_blocks=regime_blocks,
+            pv_now_w=pv_now_w,
+            remaining_budget_wh=remaining_budget_wh,
+            initial_budget_wh=initial_budget_wh,
+            terminal_target_wh=terminal_target_wh,
+            smoothing_strength=ctrl_cfg.get_adaptive_reserve().smoothing_strength,
+        )
+        return ControllerDecision(
+            requested_b_w=detailed.requested_b_w,
+            reason=detailed.reason,
+            status=detailed.status,
+            discharge_reserve_wh=detailed.discharge_reserve_wh,
+            charge_headroom_wh=detailed.charge_headroom_wh,
+            reserve_conflict=detailed.reserve_conflict,
+        )
     raise ValueError(f"Unknown controller: {controller_name}")
 
 
@@ -522,5 +627,7 @@ def controller_metadata() -> dict[str, Any]:
         "reactive_ramp": "Immediate net-demand ramp-limited controller.",
         "fixed_reserve": "Ramp-limited controller with fixed SOC reserve margins.",
         "forecast_aware": "15-step rolling-horizon constrained optimizer (L-BFGS-B).",
+        "forecast_smoothing": "Forecast-guided smoothing baseline (reserve gate disabled).",
         "adaptive_reserve": "Ordered calibration forecast-error block replay reserve policy.",
+        "scenario_risk": "Receding-horizon CVaR candidate-rollout controller over causal error trajectories.",
     }

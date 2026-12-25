@@ -4,7 +4,9 @@ export type ControllerName =
   | 'reactive_ramp'
   | 'fixed_reserve'
   | 'forecast_aware'
-  | 'adaptive_reserve';
+  | 'forecast_smoothing'
+  | 'adaptive_reserve'
+  | 'scenario_risk';
 
 export type NavPage =
   | 'overview'
@@ -15,6 +17,7 @@ export type NavPage =
   | 'dr'
   | 'faults'
   | 'experiments'
+  | 'validation'
   | 'data'
   | 'system';
 
@@ -136,9 +139,13 @@ export interface EnvironmentSettings {
   windDirectionDeg: number;
   ambientTempC: number;
   pvCapacityW: number;
+  batteryCapacityWh: number;
   initialSocPct: number;
   baseLoadW: number;
   rampLimitWPerMin: number;
+  gridMode: 'scenario' | 'limited' | 'disconnected';
+  gridImportLimitW: number;
+  syncToClock: boolean;
   playbackSpeed: number;
   replayDelayMs: number;
 }
@@ -156,12 +163,15 @@ export interface RunCreatePayload {
   seed: number;
   ramp_limit_w_per_min: number;
   capacity_wh: number;
+  grid_mode?: 'scenario' | 'limited' | 'disconnected';
   grid_import_limit_w?: number | null;
   enable_dr: boolean;
   enable_fault_checks: boolean;
   replay_delay_ms?: number;
-  error_block_mode?: 'ordered' | 'iid';
+  error_block_mode?: 'ordered' | 'regime' | 'permuted' | 'iid' | 'zero_error';
   enable_reserve_check?: boolean;
+  throughput_budget_wh?: number | null;
+  terminal_target_soc?: number | null;
   latitude_deg?: number | null;
   longitude_deg?: number | null;
   start_time_utc?: string | null;

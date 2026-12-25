@@ -1,5 +1,5 @@
 import React from 'react';
-import { Database } from 'lucide-react';
+import { ChevronDown, Database } from 'lucide-react';
 import { SourceChip, type SourceKind } from './UI';
 import type { RunSummary, StepRow } from '../services/types';
 
@@ -37,6 +37,7 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, me
     { name: 'Initial SOC', value: fmt((pc?.initial_soc ?? tm?.initial_soc ?? 0.5) * 100, 1), unit: '%', source: 'configured' },
     { name: 'Charge / Discharge Max', value: `${pc?.max_charge_w ?? 400} / ${pc?.max_discharge_w ?? 400}`, unit: 'W', source: 'configured' },
     { name: 'Efficiency (η_ch / η_dis)', value: `${pc?.eta_charge ?? 0.95} / ${pc?.eta_discharge ?? 0.95}`, unit: 'directional', source: 'configured' },
+    { name: 'Grid Supply Limit', value: pc?.grid_import_limit_w === 0 ? 'Islanded (0)' : pc?.grid_import_limit_w != null ? `${Number(pc.grid_import_limit_w).toFixed(0)}` : 'Scenario', unit: pc?.grid_import_limit_w != null ? 'W' : 'mode', source: 'configured' },
     { name: 'Grid Ramp Limit', value: fmt(pc?.ramp_limit_w_per_min ?? 100, 0), unit: 'W/min', source: 'configured' },
     { name: 'Controller / Seed', value: activeRun ? `${activeRun.controller} · ${activeRun.seed}` : 'Unavailable', unit: 'policy', source: activeRun ? 'configured' : 'unavailable' },
     { name: 'Step Duration', value: fmt(pc?.step_seconds ?? 60, 0), unit: 's', source: 'configured' },
@@ -59,31 +60,39 @@ export const ParametersPanel: React.FC<Props> = ({ activeRun, step, manifest, me
   ];
 
   const renderTable = (title: string, rows: ParamRow[]) => (
-    <div className="panel-elevated p-3 overflow-x-auto">
-      <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-400 mb-2">{title}</div>
-      <table className="w-full text-[11px]">
-        <thead>
-          <tr className="border-b border-slate-500/20 text-slate-400 text-left">
-            <th className="py-1.5 pr-2 font-medium">Parameter</th>
-            <th className="py-1.5 pr-2 font-medium">Value</th>
-            <th className="py-1.5 pr-2 font-medium">Unit</th>
-            <th className="py-1.5 font-medium">Source</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.name} className="border-b border-slate-500/10 last:border-0 hover:bg-slate-500/5">
-              <td className="py-1.5 pr-2 text-slate-700 dark:text-slate-200">{r.name}</td>
-              <td className={`py-1.5 pr-2 font-mono tabular-nums ${r.value === 'Unavailable' ? 'text-slate-400 italic' : 'font-medium'}`}>
-                {r.value}
-              </td>
-              <td className="py-1.5 pr-2 font-mono text-slate-400">{r.unit}</td>
-              <td className="py-1.5"><SourceChip kind={r.source} /></td>
+    <details className="panel-elevated overflow-hidden group">
+      <summary className="px-3.5 py-2.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5">
+        <span>
+          <span className="block text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500 dark:text-slate-300 font-semibold">{title}</span>
+          <span className="block text-[10px] text-slate-400 mt-0.5">{rows.length} parameters · expand for values, units &amp; source</span>
+        </span>
+        <ChevronDown className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="px-3 pb-3 pt-1 overflow-x-auto border-t border-slate-500/15">
+        <table className="w-full text-[11px]">
+          <thead>
+            <tr className="border-b border-slate-500/20 text-slate-400 text-left">
+              <th className="py-1.5 pr-2 font-medium">Parameter</th>
+              <th className="py-1.5 pr-2 font-medium">Value</th>
+              <th className="py-1.5 pr-2 font-medium">Unit</th>
+              <th className="py-1.5 font-medium">Source</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} className="border-b border-slate-500/10 last:border-0 hover:bg-slate-500/5">
+                <td className="py-1.5 pr-2 text-slate-700 dark:text-slate-200">{r.name}</td>
+                <td className={`py-1.5 pr-2 font-mono tabular-nums ${r.value === 'Unavailable' ? 'text-slate-400 italic' : 'font-medium'}`}>
+                  {r.value}
+                </td>
+                <td className="py-1.5 pr-2 font-mono text-slate-400">{r.unit}</td>
+                <td className="py-1.5"><SourceChip kind={r.source} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 
   return (

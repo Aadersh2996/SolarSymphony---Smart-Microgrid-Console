@@ -20,9 +20,30 @@ controllers:
   adaptive_reserve:
     description: "Calibration ordered forecast-error block replay estimating directional discharge reserve and charge headroom."
     reserve_percentile: 0.90
-    error_block_mode: ordered # "ordered" or "iid" for ablation
+    error_block_mode: ordered # "ordered", "permuted", "iid", or "zero_error"
     enable_reserve_check: true
     smoothing_strength: 0.65
+    fallback_policy: reactive_ramp
+  forecast_smoothing:
+    description: "Forecast-guided smoothing baseline with reserve gate disabled (isolates smoothing alone)."
+    smoothing_strength: 0.65
+    fallback_policy: reactive_ramp
+  scenario_risk:
+    description: "Receding-horizon candidate-rollout controller scoring CVaR tail ramp risk, throughput, and terminal energy over causal error scenarios."
+    horizon_steps: 15
+    scenario_count: 64
+    candidate_grid_size: 11
+    risk_alpha: 0.90
+    scenario_mode: ordered # "ordered", "permuted", "iid", or "zero_error"
+    w_risk: 1.0
+    w_energy: 0.15
+    w_terminal: 0.25
+    risk_scale_w: 100.0
+    energy_scale_wh: 20.0
+    terminal_scale_wh: 50.0
+    target_soc: 0.50
+    throughput_budget_wh: null
+    max_solve_ms: 80.0
     fallback_policy: reactive_ramp
 deficit_and_dr:
   enabled: true

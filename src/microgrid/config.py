@@ -107,9 +107,36 @@ class AdaptiveReserveParams(BaseModel):
     model_config = ConfigDict(extra="allow")
     description: str = ""
     reserve_percentile: float = Field(default=0.90, gt=0.0, lt=1.0)
-    error_block_mode: Literal["ordered", "iid"] = "ordered"
+    error_block_mode: Literal["ordered", "permuted", "iid", "zero_error"] = "ordered"
     enable_reserve_check: bool = True
     smoothing_strength: float = Field(default=0.65, ge=0.0, le=1.0)
+    fallback_policy: str = "reactive_ramp"
+
+
+class ForecastSmoothingParams(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    description: str = ""
+    smoothing_strength: float = Field(default=0.65, ge=0.0, le=1.0)
+    fallback_policy: str = "reactive_ramp"
+
+
+class ScenarioRiskParams(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    description: str = ""
+    horizon_steps: int = Field(default=15, ge=1, le=60)
+    scenario_count: int = Field(default=64, ge=4, le=512)
+    candidate_grid_size: int = Field(default=11, ge=3, le=51)
+    risk_alpha: float = Field(default=0.90, gt=0.0, lt=1.0)
+    scenario_mode: Literal["ordered", "regime", "permuted", "iid", "zero_error"] = "ordered"
+    w_risk: float = Field(default=1.0, ge=0.0)
+    w_energy: float = Field(default=0.15, ge=0.0)
+    w_terminal: float = Field(default=0.25, ge=0.0)
+    risk_scale_w: float = Field(default=100.0, gt=0.0)
+    energy_scale_wh: float = Field(default=20.0, gt=0.0)
+    terminal_scale_wh: float = Field(default=50.0, gt=0.0)
+    target_soc: float = Field(default=0.50, ge=0.0, le=1.0)
+    throughput_budget_wh: float | None = Field(default=None, gt=0.0)
+    max_solve_ms: float = Field(default=80.0, gt=1.0)
     fallback_policy: str = "reactive_ramp"
 
 
@@ -182,6 +209,14 @@ class ControlConfig(BaseModel):
 
     def get_adaptive_reserve(self) -> AdaptiveReserveParams:
         return AdaptiveReserveParams.model_validate(self.controllers.get("adaptive_reserve", {}))
+
+    def get_forecast_smoothing(self) -> ForecastSmoothingParams:
+        return ForecastSmoothingParams.model_validate(
+            self.controllers.get("forecast_smoothing", {})
+        )
+
+    def get_scenario_risk(self) -> ScenarioRiskParams:
+        return ScenarioRiskParams.model_validate(self.controllers.get("scenario_risk", {}))
 
 
 def load_yaml(path: str | Path) -> dict[str, Any]:

@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from microgrid.config import load_control_config, load_plant_config
+from microgrid.contracts import RunCreateRequest
 from microgrid.control import decide_forecast_aware
 from microgrid.forecast.models import _extract_error_blocks
 from microgrid.transport.serial_adapter import ESP32SerialAdapter
@@ -109,3 +110,24 @@ def test_esp32_serial_adapter_rejects_bad_frames_safely() -> None:
     )
     assert valid.requested_b_w == pytest.approx(120.5)
     assert valid.status == "ok"
+
+
+def test_run_create_cloud_and_grid_mode_validation() -> None:
+    with pytest.raises(ValueError, match="supplied together"):
+        RunCreateRequest(cloud_coverage_pct=40.0)
+
+    with pytest.raises(ValueError, match="synthetic scenarios only"):
+        RunCreateRequest(mode="replay", cloud_coverage_pct=40.0, cloud_density=0.5)
+
+    with pytest.raises(ValueError, match="grid_import_limit_w is required"):
+        RunCreateRequest(grid_mode="limited")
+
+    limited = RunCreateRequest(grid_mode="limited", grid_import_limit_w=250.0)
+    assert limited.grid_import_limit_w == 250.0
+
+    islanded = RunCreateRequest(grid_mode="disconnected")
+    assert islanded.grid_mode == "disconnected"
+
+    paired = RunCreateRequest(mode="scenario", cloud_coverage_pct=55.0, cloud_density=0.6)
+    assert paired.cloud_coverage_pct == 55.0
+    assert paired.cloud_density == 0.6

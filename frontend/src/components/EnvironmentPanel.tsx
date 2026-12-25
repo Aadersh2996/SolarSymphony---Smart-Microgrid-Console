@@ -16,9 +16,13 @@ export const DEFAULT_ENV: EnvironmentSettings = {
   windDirectionDeg: 235,
   ambientTempC: 27,
   pvCapacityW: 420,
+  batteryCapacityWh: 500,
   initialSocPct: 50,
   baseLoadW: 180,
   rampLimitWPerMin: 100,
+  gridMode: 'scenario',
+  gridImportLimitW: 300,
+  syncToClock: false,
   playbackSpeed: 4,
   replayDelayMs: 60,
 };
@@ -83,6 +87,16 @@ export const EnvironmentPanel: React.FC<Props> = ({
             </p>
           </div>
         </div>
+
+        <label className="flex items-center gap-2 px-2.5 py-1 rounded-md panel-elevated text-[11px] font-mono cursor-pointer">
+          <input
+            type="checkbox"
+            checked={env.syncToClock}
+            onChange={(e) => set('syncToClock', e.target.checked)}
+            className="accent-amber-500"
+          />
+          <span>Sync Clock</span>
+        </label>
 
         <label className="flex items-center gap-2 px-2.5 py-1 rounded-md panel-elevated text-[11px] font-mono cursor-pointer">
           <Eye className="w-3.5 h-3.5 text-cyan-400" />
@@ -198,6 +212,31 @@ export const EnvironmentPanel: React.FC<Props> = ({
           <span className="text-[10px] font-mono uppercase text-slate-400">PV Capacity (W)</span>
           <input type="number" min={50} max={50000} step={10} value={env.pvCapacityW} onChange={(e) => set('pvCapacityW', Number(e.target.value))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
         </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-mono uppercase text-slate-400">Battery Capacity (Wh)</span>
+          <input type="number" min={100} max={100000} step={50} value={env.batteryCapacityWh} onChange={(e) => set('batteryCapacityWh', Math.min(100000, Math.max(100, Number(e.target.value) || 100)))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-[10px] font-mono uppercase text-slate-400">Grid Supply Mode</span>
+          <select
+            value={env.gridMode}
+            onChange={(e) => set('gridMode', e.target.value as EnvironmentSettings['gridMode'])}
+            className="w-full px-2 py-1.5 ss-input font-mono text-xs"
+          >
+            <option value="scenario">Connected · scenario limit</option>
+            <option value="limited">Connected · import cap (W)</option>
+            <option value="disconnected">Disconnected · islanded</option>
+          </select>
+        </label>
+
+        {env.gridMode === 'limited' && (
+          <label className="space-y-1">
+            <span className="text-[10px] font-mono uppercase text-slate-400">Grid Import Cap (W)</span>
+            <input type="number" min={0} max={100000} step={25} value={env.gridImportLimitW} onChange={(e) => set('gridImportLimitW', Math.max(0, Number(e.target.value) || 0))} className="w-full px-2 py-1.5 ss-input font-mono text-xs" />
+          </label>
+        )}
 
         <label className="space-y-1">
           <span className="text-[10px] font-mono uppercase text-slate-400">Initial SOC ({env.initialSocPct}%)</span>

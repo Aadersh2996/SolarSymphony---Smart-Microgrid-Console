@@ -34,18 +34,24 @@ export const SimulatorPage: React.FC<Props> = ({
 }) => {
   const [mode, setMode] = useState<OperatingMode>('scenario');
   const [scenarioName, setScenarioName] = useState<string>('cloud_ramp');
-  const [controller, setController] = useState<ControllerName>('adaptive_reserve');
+  const [controller, setController] = useState<ControllerName>('scenario_risk');
   const [agentMode, setAgentMode] = useState<'centralized' | 'coordinated'>('coordinated');
   const [split, setSplit] = useState<'validation' | 'locked_test'>('locked_test');
   const [duration, setDuration] = useState<number>(360);
   const [initialSoc, setInitialSoc] = useState<number>(0.5);
   const [seed, setSeed] = useState<number>(42);
-  const [rampLim, setRampLim] = useState<number>(100);
+  const [rampLim, setRampLim] = useState<number>(50);
+  const [capacityWh, setCapacityWh] = useState<number>(500);
+  const [gridMode, setGridMode] = useState<'scenario' | 'limited' | 'disconnected'>('scenario');
+  const [gridImportLimitW, setGridImportLimitW] = useState<number>(300);
+  const [errorBlockMode, setErrorBlockMode] = useState<'ordered' | 'regime' | 'permuted' | 'iid' | 'zero_error'>('regime');
+  const [throughputBudgetWh, setThroughputBudgetWh] = useState<string>('');
   const [enableDR, setEnableDR] = useState<boolean>(true);
   const [enableFaults, setEnableFaults] = useState<boolean>(true);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const parsedBudget = throughputBudgetWh.trim() ? Number(throughputBudgetWh) : null;
     onLaunch({
       mode,
       controller,
@@ -56,7 +62,12 @@ export const SimulatorPage: React.FC<Props> = ({
       initial_soc: initialSoc,
       seed,
       ramp_limit_w_per_min: rampLim,
-      capacity_wh: 500,
+      capacity_wh: capacityWh,
+      grid_mode: gridMode,
+      grid_import_limit_w:
+        gridMode === 'limited' ? gridImportLimitW : gridMode === 'disconnected' ? 0 : null,
+      error_block_mode: errorBlockMode,
+      throughput_budget_wh: parsedBudget && parsedBudget > 0 ? parsedBudget : null,
       enable_dr: enableDR,
       enable_fault_checks: enableFaults,
     });
@@ -178,12 +189,30 @@ export const SimulatorPage: React.FC<Props> = ({
           <label className="space-y-1">
             <span className="text-[10px] font-mono uppercase text-slate-400 block">Controller Policy</span>
             <select value={controller} onChange={(e) => setController(e.target.value as ControllerName)} className="w-full p-2 ss-input font-mono">
+              <option value="scenario_risk">scenario_risk (CVaR Rollout — New)</option>
               <option value="adaptive_reserve">adaptive_reserve (Error Blocks)</option>
-              <option value="forecast_aware">forecast_aware (15-Step MPC)</option>
+              <option value="forecast_smoothing">forecast_smoothing (Gate Off Baseline)</option>
+              <option value="forecast_aware">forecast_aware (15-Step MPC L-BFGS-B)</option>
               <option value="fixed_reserve">fixed_reserve</option>
               <option value="reactive_ramp">reactive_ramp</option>
               <option value="no_battery">no_battery (Untreated Baseline)</option>
             </select>
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-[10px] font-mono uppercase text-slate-400 block">Error-Block Control Mode</span>
+            <select value={errorBlockMode} onChange={(e) => setErrorBlockMode(e.target.value as 'ordered' | 'regime' | 'permuted' | 'iid' | 'zero_error')} className="w-full p-2 ss-input font-mono">
+              <option value="regime">regime (Causal Night/Steady/Ramp Conditioning)</option>
+              <option value="ordered">ordered (Preserve Temporal Structure)</option>
+              <option value="permuted">permuted (Break Horizon Correlation)</option>
+              <option value="iid">iid (Bootstrap With Replacement)</option>
+              <option value="zero_error">zero_error (Point Forecast Only)</option>
+            </select>
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-[10px] font-mono uppercase text-slate-400 block">Throughput Budget (Wh, opt.)</span>
+            <input type="number" min={1} max={10000} placeholder="Unlimited" value={throughputBudgetWh} onChange={(e) => setThroughputBudgetWh(e.target.value)} className="w-full p-2 ss-input font-mono" />
           </label>
 
           <label className="space-y-1">
@@ -213,6 +242,27 @@ export const SimulatorPage: React.FC<Props> = ({
             <span className="text-[10px] font-mono uppercase text-slate-400 block">Grid Ramp Assumption (W/min)</span>
             <input type="number" min={10} max={1000} value={rampLim} onChange={(e) => setRampLim(Number(e.target.value))} className="w-full p-2 ss-input font-mono" />
           </label>
+
+          <label className="space-y-1">
+            <span className="text-[10px] font-mono uppercase text-slate-400 block">Battery Capacity (Wh)</span>
+            <input type="number" min={100} max={100000} step={50} value={capacityWh} onChange={(e) => setCapacityWh(Math.max(100, Number(e.target.value) || 500))} className="w-full p-2 ss-input font-mono" />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-[10px] font-mono uppercase text-slate-400 block">Grid Supply Mode</span>
+            <select value={gridMode} onChange={(e) => setGridMode(e.target.value as 'scenario' | 'limited' | 'disconnected')} className="w-full p-2 ss-input font-mono">
+              <option value="scenario">Connected · scenario limit</option>
+              <option value="limited">Connected · import cap (W)</option>
+              <option value="disconnected">Disconnected · islanded</option>
+            </select>
+          </label>
+
+          {gridMode === 'limited' && (
+            <label className="space-y-1">
+              <span className="text-[10px] font-mono uppercase text-slate-400 block">Grid Import Cap (W)</span>
+              <input type="number" min={0} max={100000} step={25} value={gridImportLimitW} onChange={(e) => setGridImportLimitW(Math.max(0, Number(e.target.value) || 0))} className="w-full p-2 ss-input font-mono" />
+            </label>
+          )}
 
           <div className="md:col-span-2 flex flex-wrap items-end gap-5 pb-2">
             <label className="flex items-center gap-2 cursor-pointer">

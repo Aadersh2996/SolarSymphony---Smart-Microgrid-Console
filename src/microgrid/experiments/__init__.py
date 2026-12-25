@@ -350,13 +350,16 @@ def execute_simulation_run(
         raise FileExistsError(f"Run directory already exists: {final_dir}. Refusing to overwrite.")
 
     plant_base = load_plant_config(plant_cfg_path)
+    eff_import_limit = 0.0 if req.grid_mode == "disconnected" else req.grid_import_limit_w
+    eff_export_limit = 0.0 if req.grid_mode == "disconnected" else plant_base.grid_export_limit_w
     plant_cfg = PlantConfig(
         **{
             **plant_base.model_dump(),
             "capacity_wh": req.capacity_wh,
             "initial_soc": req.initial_soc,
             "ramp_limit_w_per_min": req.ramp_limit_w_per_min,
-            "grid_import_limit_w": req.grid_import_limit_w,
+            "grid_import_limit_w": eff_import_limit,
+            "grid_export_limit_w": eff_export_limit,
         }
     )
     ctrl_cfg = load_control_config(control_cfg_path)
@@ -414,7 +417,11 @@ def execute_simulation_run(
         warmup_rows = 0
         faults_spec = list(trace_meta.get("faults", []))
         tasks_spec = list(trace_meta.get("tasks", [])) if req.enable_dr else []
-        if req.grid_import_limit_w is None and trace_meta.get("grid_import_limit_w") is not None:
+        if (
+            req.grid_mode == "scenario"
+            and req.grid_import_limit_w is None
+            and trace_meta.get("grid_import_limit_w") is not None
+        ):
             plant_cfg = PlantConfig(
                 **{
                     **plant_cfg.model_dump(),
@@ -450,6 +457,7 @@ def execute_simulation_run(
         if (bundle.get("available") and bundle.get("error_blocks") is not None)
         else build_synthetic_error_blocks(plant_cfg.horizon_steps, n_blocks=200, seed=req.seed)
     )
+    regime_blocks = bundle.get("regime_blocks") if bundle.get("available") else None
     error_block_source = (
         bundle["registry"].get("error_blocks", {}).get("source_models", "calibration")
         if (bundle.get("available") and bundle.get("error_blocks") is not None)
@@ -507,7 +515,13 @@ def execute_simulation_run(
         cum_load_wh = 0.0
         cum_grid_imp_wh = 0.0
         cum_grid_exp_wh = 0.0
+        cum_throughput_wh = 0.0
         dt_h = plant_cfg.step_seconds / 3600.0
+        terminal_target_wh = (
+            req.terminal_target_soc * plant_cfg.capacity_wh
+            if req.terminal_target_soc is not None
+            else None
+        )
         replay_lat = 39.1434
         replay_lon = -77.2014
 
@@ -645,11 +659,19 @@ def execute_simulation_run(
                     pv_fc=pv_fc,
                     load_fc=load_fc,
                     error_blocks=error_blocks,
+                    regime_blocks=regime_blocks,
                     grid_import_cap_w=imp_lim,
                     simulate_agent_failure=sim_agent_fail,
                     error_block_mode_override=req.error_block_mode,
                     enable_reserve_check_override=req.enable_reserve_check,
                     reserve_percentile_override=req.reserve_percentile,
+                    remaining_budget_wh=(
+                        max(0.0, req.throughput_budget_wh - cum_throughput_wh)
+                        if req.throughput_budget_wh is not None
+                        else None
+                    ),
+                    initial_budget_wh=req.throughput_budget_wh,
+                    terminal_target_wh=terminal_target_wh,
                     rng=rng,
                 )
                 req_b_w = outcome.command.requested_b_w
@@ -709,10 +731,19 @@ def execute_simulation_run(
                         net_forecast_w=net_fc,
                         uncertainty_half_width_w=unc_hw,
                         error_blocks=error_blocks,
+                        regime_blocks=regime_blocks,
+                        pv_now_w=ctrl_pv,
                         forecast_stale=False,
                         error_block_mode_override=req.error_block_mode,
                         enable_reserve_check_override=req.enable_reserve_check,
                         reserve_percentile_override=req.reserve_percentile,
+                        remaining_budget_wh=(
+                            max(0.0, req.throughput_budget_wh - cum_throughput_wh)
+                            if req.throughput_budget_wh is not None
+                            else None
+                        ),
+                        initial_budget_wh=req.throughput_budget_wh,
+                        terminal_target_wh=terminal_target_wh,
                         rng=rng,
                     )
                     req_b_w, reason, status = dec.requested_b_w, f"central:{dec.reason}", dec.status
@@ -734,6 +765,15 @@ def execute_simulation_run(
                 battery_wh=plant_state.battery_wh,
                 previous_grid_w=plant_state.previous_grid_w,
             )
+            extra_flags = list(f_rep.fault_flags)
+            if req.throughput_budget_wh is not None and req.controller != "no_battery":
+                rem_b_wh = max(0.0, req.throughput_budget_wh - cum_throughput_wh)
+                max_b_budget = rem_b_wh / dt_h
+                if abs(req_b_w) > max_b_budget + 1e-9:
+                    req_b_w = max(-max_b_budget, min(max_b_budget, req_b_w))
+                    extra_flags.append("throughput_budget_clamped")
+                    status = "fallback"
+
             next_ps, p_res = step_plant(
                 plant_state_in,
                 pv_w=true_pv,
@@ -741,9 +781,13 @@ def execute_simulation_run(
                 requested_b_w=req_b_w,
                 cfg=plant_cfg,
                 flexible_load_w=flex_w,
-                grid_import_limit_w=imp_lim,
-                extra_flags=f_rep.fault_flags,
+                grid_import_limit_w=0.0 if req.grid_mode == "disconnected" else imp_lim,
+                grid_export_limit_w=0.0
+                if req.grid_mode == "disconnected"
+                else plant_cfg.grid_export_limit_w,
+                extra_flags=extra_flags,
             )
+            cum_throughput_wh += abs(p_res.applied_b_w) * dt_h
             plant_state = PlantState(
                 run_id=run_id,
                 step=next_ps.step,

@@ -10,6 +10,7 @@ import {
   CalendarClock,
   ShieldAlert,
   BarChart3,
+  FlaskConical,
   Database,
   Cpu,
   SunMedium,
@@ -46,6 +47,7 @@ import { SimulatorPage } from '../features/SimulatorPage';
 import { DemandResponsePage } from '../features/DemandResponsePage';
 import { FaultsPage } from '../features/FaultsPage';
 import { ExperimentsPage } from '../features/ExperimentsPage';
+import { ValidationStudioPage } from '../features/ValidationStudioPage';
 import { DataModelsPage } from '../features/DataModelsPage';
 import { SystemPage } from '../features/SystemPage';
 
@@ -79,6 +81,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Research & Platform',
     items: [
       { id: 'experiments', label: 'Experiments', icon: BarChart3 },
+      { id: 'validation', label: 'Conference Lab', icon: FlaskConical },
       { id: 'data', label: 'Data & Models', icon: Database },
       { id: 'system', label: 'System / Hardware', icon: Cpu },
     ],
@@ -109,6 +112,7 @@ const VALID_PAGES: NavPage[] = [
   'dr',
   'faults',
   'experiments',
+  'validation',
   'data',
   'system',
 ];
@@ -123,9 +127,9 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
   const { reducedMotion, setReducedMotion, qualityTier, setQualityTier, tierCfg, markBootDone } = useMotion();
   const [dark, setDark] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('solarsymphony-theme') === 'dark';
+      return localStorage.getItem('solarsymphony-theme') !== 'light';
     } catch {
-      return false;
+      return true;
     }
   });
   const [compactNav, setCompactNav] = useState<boolean>(() => {
@@ -163,6 +167,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
   const [livePaused, setLivePaused] = useState<boolean>(false);
   const [wsState, setWsState] = useState<'idle' | 'open' | 'reconnecting' | 'closed'>('idle');
   const wsRef = useRef<WebSocket | null>(null);
+  const streamingRunIdRef = useRef<string | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const reconnectAttemptsRef = useRef<number>(0);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -344,7 +349,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
     return () => clearInterval(id);
   }, [refreshMeta]);
 
-  const loadRunData = useCallback(async (runId: string) => {
+  const loadRunData = useCallback(async (runId: string, preserveIdx = false) => {
     try {
       const [det, ser, met] = await Promise.all([
         api.runDetail(runId).catch(() => null),
@@ -358,22 +363,28 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
       setEvents(met?.events || null);
       setLiveStatus(det?.status || 'completed');
       setLivePaused(!!det?.paused);
-      let bestIdx = Math.max(0, rows.length - 1);
-      let maxPv = -1;
-      for (let i = 0; i < rows.length; i++) {
-        if ((rows[i].pv_w || 0) > maxPv) {
-          maxPv = rows[i].pv_w || 0;
-          bestIdx = i;
+      if (preserveIdx) {
+        setCurrentStepIdx(Math.max(0, rows.length - 1));
+      } else {
+        let bestIdx = Math.max(0, rows.length - 1);
+        let maxPv = -1;
+        for (let i = 0; i < rows.length; i++) {
+          if ((rows[i].pv_w || 0) > maxPv) {
+            maxPv = rows[i].pv_w || 0;
+            bestIdx = i;
+          }
         }
+        setCurrentStepIdx(maxPv > 5 ? bestIdx : Math.floor(rows.length / 2));
       }
-      setCurrentStepIdx(maxPv > 5 ? bestIdx : Math.floor(rows.length / 2));
     } catch (e: any) {
       setBannerError(`Failed loading run ${runId}: ${e?.message}`);
     }
   }, []);
 
   useEffect(() => {
-    if (activeRunId && wsState !== 'open') loadRunData(activeRunId);
+    if (activeRunId && wsState !== 'open' && streamingRunIdRef.current !== activeRunId) {
+      loadRunData(activeRunId);
+    }
   }, [activeRunId, loadRunData, wsState]);
 
   useEffect(() => {
@@ -402,6 +413,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
     }
     const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = `${proto}://127.0.0.1:8000/runs/${encodeURIComponent(runId)}/ws`;
+    streamingRunIdRef.current = runId;
     setWsState('reconnecting');
     if (resetList) {
       reconnectAttemptsRef.current = 0;
@@ -436,10 +448,11 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
           }
           if (msg.status === 'completed' || msg.status === 'stopped' || msg.status === 'failed') {
             terminal = true;
+            streamingRunIdRef.current = null;
             setLiveStatus(msg.status);
             setWsState('closed');
             ws.close();
-            refreshMeta().then(() => loadRunData(runId));
+            refreshMeta().then(() => loadRunData(runId, true));
           }
         } catch {
         }
@@ -459,9 +472,10 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
               if (det.status === 'running') {
                 openRunStream(runId, false);
               } else {
+                streamingRunIdRef.current = null;
                 setLiveStatus(det.status);
                 setWsState('closed');
-                loadRunData(runId);
+                loadRunData(runId, true);
               }
             })
             .catch(() => {
@@ -488,9 +502,13 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         replay_delay_ms: streamLive ? payload.replay_delay_ms ?? env.replayDelayMs : 0,
       });
       const rid = created.run_id;
+      const shouldStream = streamLive && (payload.replay_delay_ms ?? env.replayDelayMs) > 0;
+      if (shouldStream) {
+        streamingRunIdRef.current = rid;
+      }
       setActiveRunId(rid);
       await refreshMeta();
-      if (streamLive && (payload.replay_delay_ms ?? env.replayDelayMs) > 0) {
+      if (shouldStream) {
         openRunStream(rid, true);
       } else {
         for (let i = 0; i < 120; i++) {
@@ -500,7 +518,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
           if (st.status === 'failed') throw new Error(st.error || 'Run failed');
         }
         await refreshMeta();
-        await loadRunData(rid);
+        await loadRunData(rid, true);
       }
       setEnvDrawerOpen(false);
       setPage('overview');
@@ -524,7 +542,14 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         initial_soc: env.initialSocPct / 100,
         seed: 102,
         ramp_limit_w_per_min: env.rampLimitWPerMin,
-        capacity_wh: 500,
+        capacity_wh: env.batteryCapacityWh,
+        grid_mode: env.gridMode,
+        grid_import_limit_w:
+          env.gridMode === 'limited'
+            ? env.gridImportLimitW
+            : env.gridMode === 'disconnected'
+            ? 0
+            : null,
         enable_dr: true,
         enable_fault_checks: true,
         replay_delay_ms: env.replayDelayMs,
@@ -651,6 +676,7 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
         } ${mobileOpen ? 'translate-x-0 w-64' : '-translate-x-full'}`}
         aria-label="Primary navigation"
       >
+        <div className="h-[2px] w-full bg-gradient-to-r from-amber-500 via-cyan-400 to-emerald-400 opacity-80 shrink-0" aria-hidden="true" />
         <div className={`p-3.5 border-b border-slate-500/20 flex items-center ${compactNav ? 'lg:justify-center' : 'justify-between'}`}>
           <button
             type="button"
@@ -922,6 +948,16 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                   isLiveRunning={isLiveRunning}
                   isPaused={livePaused}
                   launching={launching}
+                  playing={playing}
+                  onTogglePlay={() => setPlaying((p) => !p)}
+                  onResetStep={() => {
+                    setPlaying(false);
+                    setCurrentStepIdx(0);
+                  }}
+                  onScrubStep={(idx) => {
+                    setPlaying(false);
+                    setCurrentStepIdx(idx);
+                  }}
                   onChangeEnv={setEnv}
                   onApplyEnvRun={applyEnvRun}
                   onQuickWeather={handleQuickWeather}
@@ -1023,11 +1059,29 @@ const AppShell: React.FC<{ page: NavPage; setPage: (p: NavPage) => void }> = ({ 
                 />
               )}
               {page === 'experiments' && <ExperimentsPage dark={dark} />}
+              {page === 'validation' && <ValidationStudioPage dark={dark} />}
               {page === 'data' && <DataModelsPage />}
               {page === 'system' && <SystemPage health={health} connected={connected} />}
             </motion.div>
           </AnimatePresence>
         </main>
+
+        <footer className="px-4 md:px-5 py-2 border-t border-slate-500/15 header-glass flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="inline-flex items-center gap-1.5">
+              <span className={`w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-400 ss-live-dot' : 'bg-rose-400'}`} />
+              <span>{connected ? 'API 127.0.0.1:8000' : 'API Offline'}</span>
+            </span>
+            <span className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline">Location: Chennai (13.08°N, 80.27°E)</span>
+            <span className="hidden md:inline">·</span>
+            <span className="hidden md:inline">FX: {qualityTier.toUpperCase()}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:inline">N = Load − PV · B&gt;0 Dis · G&gt;0 Imp</span>
+            <span className="text-amber-600 dark:text-amber-300/90">Simulated Plant · ESP32 HIL Offline</span>
+          </div>
+        </footer>
       </div>
     </div>
   );
