@@ -8,15 +8,16 @@ license: MIT
 repository-code: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
 url: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
 abstract: >-
-  SolarSymphony is a reproducible, local-first platform for uncertainty-aware
-  multi-horizon PV and building-load forecasting (1-15 min at 1-minute steps),
-  smart-grid battery balancing with directional efficiencies, receding-horizon
-  CVaR scenario-risk dispatch, coordinated multi-agent software architecture,
-  predictive deficit detection and flexible-load scheduling, fault tolerance,
-  interactive 3D simulation, and automated conference validation reporting.
-  Optional ESP32 hardware-in-the-loop firmware is included as an unvalidated
-  disconnected template; simulation results are not claimed as a validated
-  physical digital twin.
+  SolarSymphony is a local-first Python and React/Three.js platform for
+  uncertainty-aware 1-15 min PV and building-load forecasting (1-minute steps),
+  ramp-limited battery control with directional efficiencies (0.95 each way,
+  0.9025 round-trip), receding-horizon exact CVaR scenario-risk dispatch using
+  causal regime-conditioned calibration residual blocks, in-process typed
+  multi-agent coordination, deficit-aware flexible-load scheduling, sensor fault
+  validation, matched-budget conference benchmarking, and automated Word report
+  generation. Includes an 11-page operations console, Conference Lab, and a
+  4-tab plain-English Presenter Mode. Grid exchange is simulated in software;
+  optional ESP32 firmware remains disconnected and unvalidated on hardware.
 authors:
   - family-names: "REPLACE_LASTNAME"
     given-names: "REPLACE_FIRSTNAME"
