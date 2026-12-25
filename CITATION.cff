@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use SolarSymphony in academic work, please cite it using the metadata below."
+title: "SolarSymphony: Renewable Energy Forecasting & Smart Grid Balancing"
+version: 1.0.0
+date-released: 2026-12-26
+type: software
+license: MIT
+repository-code: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
+url: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
+abstract: >-
+  SolarSymphony is a reproducible, local-first platform for uncertainty-aware
+  multi-horizon PV and building-load forecasting (1-15 min at 1-minute steps),
+  smart-grid battery balancing with directional efficiencies, receding-horizon
+  CVaR scenario-risk dispatch, coordinated multi-agent software architecture,
+  predictive deficit detection and flexible-load scheduling, fault tolerance,
+  interactive 3D simulation, and automated conference validation reporting.
+  Optional ESP32 hardware-in-the-loop firmware is included as an unvalidated
+  disconnected template; simulation results are not claimed as a validated
+  physical digital twin.
+authors:
+  - family-names: "REPLACE_LASTNAME"
+    given-names: "REPLACE_FIRSTNAME"
+    affiliation: "REPLACE_WITH_INSTITUTION_OR_DEPARTMENT"
+keywords:
+  - solar microgrid
+  - renewable energy forecasting
+  - conformal prediction
+  - battery energy storage
+  - CVaR
+  - scenario-risk control
+  - demand response
+  - fault tolerance
+  - reproducible research

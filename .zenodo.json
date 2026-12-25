@@ -1,0 +1,48 @@
+{
+  "title": "SolarSymphony: Renewable Energy Forecasting & Smart Grid Balancing",
+  "upload_type": "software",
+  "publication_date": "2026-12-26",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "MIT",
+  "description": "<p><strong>SolarSymphony</strong> is a reproducible, local-first software platform for uncertainty-aware multi-horizon forecasting (1–15 min at 1-minute resolution), predictive energy management, coordinated multi-agent control, deficit detection with flexible-load scheduling, fault tolerance, and interactive 3D simulation of a building-scale solar microgrid.</p><p>Key capabilities include strictly causal forward-filled preprocessing of NIST NZERTF Year 2 data, GPU-trained GRU/HGB/Ridge/Persistence forecasting ladders with conformal prediction intervals, UTC issue-timestamp joined and regime-conditioned calibration error libraries (<code>night_calm</code>, <code>day_steady</code>, <code>ramp_volatile</code>), an independent physics-enforcing plant simulator (directional efficiencies <code>eta_charge = eta_discharge = 0.95</code>, round-trip <code>0.9025</code>), receding-horizon CVaR scenario-risk dispatch (<code>scenario_risk</code>), a matched-budget conference validation harness with paired day-block bootstrap CIs, a React/Three.js operations dashboard, and automated editable Word report generation.</p><p><em>Qualification note:</em> All grid exchange and battery operations are simulated in software. Optional ESP32 hardware-in-the-loop firmware is included as a template and remains disconnected and not physically validated.</p>",
+  "creators": [
+    {
+      "name": "REPLACE_LASTNAME, REPLACE_FIRSTNAME",
+      "affiliation": "REPLACE_WITH_INSTITUTION_OR_DEPARTMENT"
+    }
+  ],
+  "keywords": [
+    "solar microgrid",
+    "renewable energy forecasting",
+    "conformal prediction",
+    "smart grid balancing",
+    "battery energy storage",
+    "CVaR",
+    "scenario-risk control",
+    "ramp-rate control",
+    "demand response",
+    "fault tolerance",
+    "FastAPI",
+    "Three.js",
+    "reproducible research"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://pages.nist.gov/netzero/data.html",
+      "relation": "isDerivedFrom",
+      "scheme": "url"
+    },
+    {
+      "identifier": "10.1016/j.enbuild.2015.05.002",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ],
+  "language": "eng"
+}
