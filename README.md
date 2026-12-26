@@ -32,35 +32,50 @@ Grid exchange (`G_t`) is **simulated in software**. Simulator runs are not prese
 
 ## Dashboard Views
 
-Latest captures from the running dark-mode console at `http://127.0.0.1:5173` backed by FastAPI at `http://127.0.0.1:8000` (`cmp_day00_adaptive_reserve` causal replay, step `403`, NIST NZERTF Year 2). Light mode and the 4-tab plain-English `Presenter` dashboard are also included in the UI.
+Captures taken directly from the live dark-mode console at `http://127.0.0.1:5173` backed by FastAPI at `http://127.0.0.1:8000` (`cmp_day00_adaptive_reserve` causal NIST replay at step `403`, `dr_demo_flexible_pump_beneficial` for DR/fault views, and the 14-day Conference Lab run). Light mode and a 4-tab plain-English `Presenter` dashboard are also built into the same UI.
 
 <table>
   <tr>
-    <td width="50%"><img src="reports/screenshots/01_command_centre_nature.jpg" alt="Command Centre Nature" width="100%" /><br /><sub><b>Command Centre (<code>NATURE</code>)</b> — <code>cmp_day00_adaptive_reserve</code> at step 403 (PV 279.0 W, GHI 774 W/m², Load 24.9 W, Net −254.1 W, SOC 41.0%, Grid −227.8 W export, NOMINAL).</sub></td>
+    <td width="50%"><img src="reports/screenshots/01_command_centre_nature.jpg" alt="Command Centre Nature" width="100%" /><br /><sub><b>Command Centre (<code>NATURE</code>)</b> — <code>cmp_day00_adaptive_reserve</code>, step 403 (PV 279.0 W, GHI 774 W/m², Load 24.9 W, Net −254.1 W, SOC 41.0%, Grid −227.8 W export).</sub></td>
     <td width="50%"><img src="reports/screenshots/02_command_centre_city.jpg" alt="Command Centre City" width="100%" /><br /><sub><b>Command Centre (<code>CITY</code>)</b> — solar farm, substation, LiFePO₄ BESS containers, catenary distribution, and urban load district.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/03_command_centre_flow.jpg" alt="Command Centre Flow" width="100%" /><br /><sub><b>Command Centre (<code>FLOW</code>)</b> — animated SVG power-flow diagram following the binding sign convention (<code>N = Load − PV</code>, <code>G = N − B</code>).</sub></td>
-    <td width="50%"><img src="reports/screenshots/04_environment_drawer.jpg" alt="Environment Drawer" width="100%" /><br /><sub><b>Environment &amp; Weather Drawer</b> — Chennai, India defaults, weather presets, Visual Preview toggle, battery/grid/load settings, and live stream delay.</sub></td>
+    <td width="50%"><img src="reports/screenshots/03_command_centre_flow.jpg" alt="Command Centre Flow" width="100%" /><br /><sub><b>Command Centre (<code>FLOW</code>)</b> — animated SVG power-flow diagram obeying <code>N = Load − PV</code>, <code>G = N − B</code>.</sub></td>
+    <td width="50%"><img src="reports/screenshots/04_environment_drawer.jpg" alt="Environment Drawer" width="100%" /><br /><sub><b>Environment &amp; Weather Drawer</b> — Chennai defaults, weather presets, Visual Preview toggle, battery/grid/load controls, and stream delay.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/05_environment_and_parameters.jpg" alt="Environment & Parameters" width="100%" /><br /><sub><b>Environment Controls &amp; Parameters</b> — full-width parameter controls above collapsible Input and Output telemetry tables.</sub></td>
+    <td width="50%"><img src="reports/screenshots/05_environment_and_parameters.jpg" alt="Environment & Parameters" width="100%" /><br /><sub><b>Environment Controls &amp; Parameters</b> — full-width inputs above collapsible Input and Output telemetry tables.</sub></td>
     <td width="50%"><img src="reports/screenshots/06_live_energy_scene.jpg" alt="Live Energy Scene" width="100%" /><br /><sub><b>Live Energy Scene</b> — infrastructure camera presets and Asset Telemetry Inspector (PV 279.03 W, GHI 774.0 W/m², Fc h+1 258.9 [244.6, 273.2] W, <code>gru_pv_w_v1</code>).</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/07_simulator_twin.jpg" alt="Simulator / Twin" width="100%" /><br /><sub><b>Simulator / Twin</b> — reproducible launcher with <code>scenario_risk</code>, causal <code>regime</code> error-block mode, optional throughput budget, and timeline playback.</sub></td>
+    <td width="50%"><img src="reports/screenshots/07_simulator_twin.jpg" alt="Simulator / Twin" width="100%" /><br /><sub><b>Simulator / Twin</b> — reproducible launcher with <code>scenario_risk</code>, causal <code>regime</code> error-block mode, optional throughput budget, and playback scrubber.</sub></td>
     <td width="50%"><img src="reports/screenshots/08_forecast_studio.jpg" alt="Forecast Studio" width="100%" /><br /><sub><b>Forecast Studio (<code>pv_w</code>, +5 min)</b> — locked-test curve with 90% split-conformal band, horizon error bars, and full model ladder comparison table.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/09_energy_control_power_weather.jpg" alt="Energy Control Power & Weather" width="100%" /><br /><sub><b>Energy Control (Power &amp; Weather)</b> — terminal SOC gauge, PV generation, building demand, observed NIST irradiance, and honest <code>Unavailable</code> cloud cover.</sub></td>
+    <td width="50%"><img src="reports/screenshots/09_energy_control_power_weather.jpg" alt="Energy Control Power & Weather" width="100%" /><br /><sub><b>Energy Control (Power &amp; Weather)</b> — terminal SOC gauge, PV generation, load, observed NIST irradiance, and explicit <code>Unavailable</code> cloud cover.</sub></td>
     <td width="50%"><img src="reports/screenshots/10_energy_control_dispatch_soc.jpg" alt="Energy Control Dispatch & SOC" width="100%" /><br /><sub><b>Energy Control (Dispatch &amp; SOC)</b> — net demand, simulated grid exchange, requested vs applied battery dispatch, and SOC bounds.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="reports/screenshots/11_energy_control_energy_ramp.jpg" alt="Energy Control Energy & Ramp" width="72%" /><br /><sub><b>Energy Control (Energy, Ramp &amp; Audit)</b> — battery energy &amp; reserve band, cumulative energy integral, 1-min grid ramp trace, and step decision audit log.</sub></td>
+    <td width="50%"><img src="reports/screenshots/11_energy_control_energy_ramp.jpg" alt="Energy Control Energy & Ramp" width="100%" /><br /><sub><b>Energy Control (Energy, Ramp &amp; Audit)</b> — battery energy &amp; reserve band, cumulative Wh integral, 1-min grid ramp trace, and step decision audit log.</sub></td>
+    <td width="50%"><img src="reports/screenshots/12_deficit_demand_response.jpg" alt="Deficit & Demand Response" width="100%" /><br /><sub><b>Deficit &amp; DR</b> — <code>dr_demo_flexible_pump_beneficial</code> (<code>pump_01</code> 30 W / 60 Wh completed, 0 missed deadlines, 9.5 Wh shifted, 0.43 Wh unserved critical load).</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="reports/screenshots/13_fault_monitor.jpg" alt="Fault Monitor" width="100%" /><br /><sub><b>Fault Monitor</b> — <code>dr_demo_flexible_pump_beneficial</code> validation flags, 0 degraded steps, 0.00% false-alarm rate, and hysteresis recovery timeline.</sub></td>
+    <td width="50%"><img src="reports/screenshots/14_experiments.jpg" alt="Experiments" width="100%" /><br /><sub><b>Experiments</b> — 14-day locked-test comparison bars, daily summary table, ablations, and centralized vs coordinated agent latencies.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="reports/screenshots/15_conference_lab_scorecard.jpg" alt="Conference Lab Scorecard" width="100%" /><br /><sub><b>Conference Lab — Scorecard</b> — 14-day matched-budget KPIs (50 W/min, 150 Wh/d, 0 violations, P95 2.57 ms) and honest Go/Revise evaluation matrix.</sub></td>
+    <td width="50%"><img src="reports/screenshots/16_conference_lab_mechanism.jpg" alt="Conference Lab Mechanism" width="100%" /><br /><sub><b>Conference Lab — Mechanism Inspector</b> — candidate first-action composite score &amp; exact CVaR curve, Pareto frontier, and paired day-block bootstrap deltas.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="reports/screenshots/17_conference_lab_leaderboard.jpg" alt="Conference Lab Leaderboard" width="100%" /><br /><sub><b>Conference Lab — Leaderboard &amp; Sweeps</b> — 10-policy paired leaderboard, multi-seed temporal ablations, and interactive <code>1C</code> capacity/ramp/SOC/degradation sweeps.</sub></td>
+    <td width="50%"><img src="reports/screenshots/18_conference_lab_audit.jpg" alt="Conference Lab Audit" width="100%" /><br /><sub><b>Conference Lab — Milestone 1 Audit</b> — SHA-256 checksums, physics hand-check (ΔE = 3.508772 Wh, G = 400 W), and near-limit reserve-gate verification.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="reports/screenshots/19_data_and_models.jpg" alt="Data & Models" width="100%" /><br /><sub><b>Data &amp; Models</b> — NIST NZERTF Year 2 audit (525,597 rows, 4,320 min max gap, <code>r=0.999619</code>, ×0.04 scale), causal SHA-256, and RTX 5060 GRU registry.</sub></td>
+    <td width="50%"><img src="reports/screenshots/20_system_hardware.jpg" alt="System / Hardware" width="100%" /><br /><sub><b>System / Hardware</b> — <code>ONLINE</code> FastAPI runtime (Python 3.10.11, RTX 5060 CUDA 12.8), disconnected ESP32 warning, and NDJSON wire contract.</sub></td>
   </tr>
 </table>
-
-*Additional pages available in the live sidebar: **Deficit & DR**, **Fault Monitor**, **Experiments**, **Conference Lab** (`#validation`), **Data & Models**, **System / Hardware**, and the top-bar 4-tab **Presenter** dashboard.*
 
 ---
 
@@ -388,7 +403,7 @@ frontend/               React 18, TypeScript, Vite, Tailwind, Three.js, Recharts
 reports/
   figures/              19 publication/patent figures
   validation/figures/   7 conference validation figures
-  screenshots/          11 live dashboard captures
+  screenshots/          20 live dashboard captures
   final/                Word reports (academic, validation addendum, hardware guide) & tables
 src/microgrid/          Python package (data, forecast, plant, control, agents, faults, scheduling, api, reporting)
 tests/                  39 unit & integration tests + offline CSV fixture
@@ -405,16 +420,28 @@ tests/                  39 unit & integration tests + offline CSV fixture
 
 ---
 
-## Citation & Archiving
+## Authors, Citation & Archiving
 
-Repository metadata is included in [.zenodo.json](.zenodo.json) and [CITATION.cff](CITATION.cff) (replace the author placeholders before minting a public DOI).
+**Department of Electronics and Communication Engineering (B.Tech - ECE)**  
+Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology
+
+| # | Name | Role |
+|---|------|------|
+| 1 | Sarguru Marudanayagam Manickamoorthy | Author |
+| 2 | Tarun K | Co-author |
+| 3 | N U PHERARIVALAN | Co-author |
+| 4 | Dr. T. Vaishnavi | Author (Faculty) |
+
+Machine-readable archive and citation metadata live in [.zenodo.json](.zenodo.json) and [CITATION.cff](CITATION.cff).
 
 ```bibtex
-@software{solarsymphony_2026,
+@software{manickamoorthy_2026_solarsymphony,
+  author    = {Manickamoorthy, Sarguru Marudanayagam and K, Tarun and PHERARIVALAN, N U and Vaishnavi, Dr. T.},
   title     = {SolarSymphony: Renewable Energy Forecasting \& Smart Grid Balancing},
   year      = {2026},
   version   = {1.0.0},
   license   = {MIT},
+  publisher = {Zenodo},
   url       = {https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console}
 }
 ```

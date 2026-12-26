@@ -5,11 +5,23 @@
   "version": "1.0.0",
   "access_right": "open",
   "license": "MIT",
-  "description": "<p><strong>SolarSymphony</strong> is a local-first Python and React/Three.js platform for uncertainty-aware PV and building-load forecasting (1–15 min at 1-minute resolution), ramp-limited battery dispatch, coordinated multi-agent software control, deficit-driven flexible-load scheduling, sensor fault validation, and reproducible conference benchmarking.</p><p>Core components include strictly causal forward-filled preprocessing of NIST NZERTF Year 2 data, GPU-trained GRU/HGB/Ridge/Persistence forecasting ladders with split-conformal prediction intervals, UTC issue-timestamp joined and regime-conditioned calibration residual libraries (<code>night_calm</code>, <code>day_steady</code>, <code>ramp_volatile</code>), an independent physics-enforcing plant simulator (directional efficiencies <code>eta_charge = eta_discharge = 0.95</code>, round-trip <code>0.9025</code>), receding-horizon exact CVaR scenario-risk control (<code>scenario_risk</code>) with matched-budget ablations and day-block bootstrap CIs, an 11-page operations console with a 4-tab plain-English Presenter Mode and Conference Lab (<code>#validation</code>), and automated editable Word report generation.</p><p><em>Scope note:</em> Grid exchange and battery dynamics are simulated in software. Optional ESP32 firmware templates remain disconnected and have not been validated on physical hardware.</p>",
+  "description": "<p><strong>SolarSymphony</strong> is an open, local-first software platform built in Python, FastAPI, React, TypeScript, and Three.js for short-horizon photovoltaic and building-load forecasting, ramp-limited battery dispatch, coordinated multi-agent control, deadline-aware load shifting, sensor fault validation, and matched-budget benchmark evaluation on a single-building solar microgrid.</p><p><strong>Technical scope.</strong> All data preprocessing is strictly causal (forward-filled without future interpolation; imputed rows excluded from evaluation scoring) on the public-domain NIST NZERTF Year 2 minute-level dataset (525,597 rows, 2015–2016, scaled by 0.04 for a 500 Wh / &plusmn;400 W simulation rig). A GPU-trained forecasting ladder (Persistence, Ridge, HistGradientBoostingRegressor, and 2-layer PyTorch GRU) predicts steps t+1 through t+15 with split-conformal 90% prediction intervals. Calibration residuals are aligned by exact UTC issue timestamp into unconditional (600 &times; 15) and causal regime-conditioned libraries (<code>night_calm</code>, <code>day_steady</code>, <code>ramp_volatile</code>).</p><p><strong>Control and simulation.</strong> An independent physics plant enforces SOC limits (15%–85%), inverter bounds (&plusmn;400 W), directional efficiencies (<code>eta_charge = eta_discharge = 0.95</code>, round-trip <code>0.9025</code>), grid modes, and ramp bands while separating <code>requested_b_w</code> from <code>applied_b_w</code>. Seven policies are evaluated on identical locked-test traces: <code>no_battery</code>, <code>reactive_ramp</code>, <code>fixed_reserve</code>, <code>forecast_aware</code> (15-step L-BFGS-B), <code>forecast_smoothing</code> (gate-off baseline), <code>adaptive_reserve</code>, and <code>scenario_risk</code> (vectorized exact Rockafellar-Uryasev CVaR rollout with budget-dual scarcity scoring). A reproducible validation harness records paired day-block bootstrap 95% confidence intervals (n = 2,000), multi-seed permutation ablations, robustness sweeps, decision-change mechanism traces, and an automated Go/Revise scorecard that reports both ties and adverse tight-budget results candidly.</p><p><strong>Interface and deliverables.</strong> Includes an 11-page operations console with dark and light themes, 3D/2D microgrid scenes (<code>NATURE | CITY | FLOW</code>), a Conference Lab (<code>#validation</code>), a 4-tab plain-English Presenter Mode, 19 publication/technical figures, 7 validation figures, exported CSV/Markdown/LaTeX tables, and editable Word reports.</p><p><strong>Qualification.</strong> Grid exchange and battery dynamics are simulated in software; this release is not a validated physical digital twin. Optional ESP32 serial transport and ESP-IDF C firmware templates remain disconnected by default and have not been tested on physical hardware.</p>",
   "creators": [
     {
-      "name": "REPLACE_LASTNAME, REPLACE_FIRSTNAME",
-      "affiliation": "REPLACE_WITH_INSTITUTION_OR_DEPARTMENT"
+      "name": "Manickamoorthy, Sarguru Marudanayagam",
+      "affiliation": "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+    },
+    {
+      "name": "K, Tarun",
+      "affiliation": "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+    },
+    {
+      "name": "PHERARIVALAN, N U",
+      "affiliation": "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+    },
+    {
+      "name": "Vaishnavi, Dr. T.",
+      "affiliation": "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
     }
   ],
   "keywords": [
@@ -18,14 +30,15 @@
     "conformal prediction",
     "smart grid balancing",
     "battery energy storage",
-    "CVaR",
-    "scenario-risk control",
     "ramp-rate control",
+    "CVaR",
+    "scenario-risk dispatch",
     "demand response",
     "fault tolerance",
+    "multi-agent systems",
+    "reproducible research",
     "FastAPI",
-    "Three.js",
-    "reproducible research"
+    "Three.js"
   ],
   "related_identifiers": [
     {

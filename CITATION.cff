@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use SolarSymphony in academic work, please cite it using the metadata below."
+message: "If you use SolarSymphony in academic or engineering work, please cite it using the metadata below."
 title: "SolarSymphony: Renewable Energy Forecasting & Smart Grid Balancing"
 version: 1.0.0
 date-released: 2026-12-26
@@ -8,27 +8,39 @@ license: MIT
 repository-code: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
 url: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"
 abstract: >-
-  SolarSymphony is a local-first Python and React/Three.js platform for
-  uncertainty-aware 1-15 min PV and building-load forecasting (1-minute steps),
-  ramp-limited battery control with directional efficiencies (0.95 each way,
-  0.9025 round-trip), receding-horizon exact CVaR scenario-risk dispatch using
-  causal regime-conditioned calibration residual blocks, in-process typed
-  multi-agent coordination, deficit-aware flexible-load scheduling, sensor fault
-  validation, matched-budget conference benchmarking, and automated Word report
-  generation. Includes an 11-page operations console, Conference Lab, and a
-  4-tab plain-English Presenter Mode. Grid exchange is simulated in software;
-  optional ESP32 firmware remains disconnected and unvalidated on hardware.
+  SolarSymphony is a local-first Python, FastAPI, React, and Three.js platform
+  for minute-resolution PV and building-load forecasting (1-15 min horizon)
+  with split-conformal 90% intervals, ramp-limited battery dispatch enforcing
+  directional efficiencies (0.95 each way, 0.9025 round-trip), receding-horizon
+  exact CVaR scenario-risk control over timestamp-aligned and causal
+  regime-conditioned calibration residual libraries (night_calm, day_steady,
+  ramp_volatile), typed in-process multi-agent coordination, deadline-aware
+  flexible load shifting, sensor fault validation, matched-budget conference
+  benchmarking with paired day-block bootstrap confidence intervals, and
+  automated Word report generation. All grid exchange and battery operations
+  are simulated in software; optional ESP32 firmware remains disconnected and
+  unvalidated on hardware.
 authors:
-  - family-names: "REPLACE_LASTNAME"
-    given-names: "REPLACE_FIRSTNAME"
-    affiliation: "REPLACE_WITH_INSTITUTION_OR_DEPARTMENT"
+  - family-names: "Manickamoorthy"
+    given-names: "Sarguru Marudanayagam"
+    affiliation: "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+  - family-names: "K"
+    given-names: "Tarun"
+    affiliation: "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+  - family-names: "PHERARIVALAN"
+    given-names: "N U"
+    affiliation: "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
+  - family-names: "Vaishnavi"
+    given-names: "Dr. T."
+    affiliation: "Department of Electronics and Communication Engineering (B.Tech - ECE), Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology"
 keywords:
   - solar microgrid
   - renewable energy forecasting
   - conformal prediction
   - battery energy storage
+  - ramp-rate control
   - CVaR
-  - scenario-risk control
+  - scenario-risk dispatch
   - demand response
   - fault tolerance
   - reproducible research
