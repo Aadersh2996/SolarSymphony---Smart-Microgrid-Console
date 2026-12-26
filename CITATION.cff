@@ -3,6 +3,7 @@ message: "If you use SolarSymphony in academic or engineering work, please cite 
 title: "SolarSymphony: Renewable Energy Forecasting & Smart Grid Balancing"
 version: 1.0.0
 date-released: 2026-12-26
+doi: "10.5281/zenodo.25654790"
 type: software
 license: MIT
 repository-code: "https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console"

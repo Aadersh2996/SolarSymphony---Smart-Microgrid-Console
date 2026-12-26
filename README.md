@@ -18,9 +18,7 @@
 ![Tests](https://img.shields.io/badge/pytest-39%20passed-2ea44f)
 ![License](https://img.shields.io/badge/License-MIT-slate)
 
-<!-- After publishing on Zenodo, uncomment and replace XXXXXXX with your minted DOI:
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
--->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25654790.svg)](https://doi.org/10.5281/zenodo.25654790)
 
 </div>
 
@@ -442,7 +440,8 @@ Machine-readable archive and citation metadata live in [.zenodo.json](.zenodo.js
   version   = {1.0.0},
   license   = {MIT},
   publisher = {Zenodo},
-  url       = {https://github.com/Aadersh2996/SolarSymphony---Smart-Microgrid-Console}
+  doi       = {10.5281/zenodo.25654790},
+  url       = {https://doi.org/10.5281/zenodo.25654790}
 }
 ```
 
