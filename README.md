@@ -32,36 +32,35 @@ Grid exchange (`G_t`) is **simulated in software**. Simulator runs are not prese
 
 ## Dashboard Views
 
-Live captures from the web console at `http://127.0.0.1:5173` backed by FastAPI at `http://127.0.0.1:8000` (captured before the latest dark-default, `NATURE | CITY | FLOW` world switcher, `#validation` Conference Lab, and 4-tab `Presenter` dashboard updates).
+Latest captures from the running dark-mode console at `http://127.0.0.1:5173` backed by FastAPI at `http://127.0.0.1:8000` (`cmp_day00_adaptive_reserve` causal replay, step `403`, NIST NZERTF Year 2). Light mode and the 4-tab plain-English `Presenter` dashboard are also included in the UI.
 
 <table>
   <tr>
-    <td width="50%"><img src="reports/screenshots/01_command_centre.jpg" alt="Command Centre" width="100%" /><br /><sub><b>Command Centre</b> — live KPI telemetry, 3D microgrid, weather/environment controls, and power balance chart.</sub></td>
-    <td width="50%"><img src="reports/screenshots/02_live_energy_scene.jpg" alt="Live Energy Scene" width="100%" /><br /><sub><b>Live Energy Scene</b> — interactive Three.js microgrid (<code>NATURE | CITY | FLOW</code>), PBR assets, sky/sun/moon lighting, and 2D fallback.</sub></td>
+    <td width="50%"><img src="reports/screenshots/01_command_centre_nature.jpg" alt="Command Centre Nature" width="100%" /><br /><sub><b>Command Centre (<code>NATURE</code>)</b> — <code>cmp_day00_adaptive_reserve</code> at step 403 (PV 279.0 W, GHI 774 W/m², Load 24.9 W, Net −254.1 W, SOC 41.0%, Grid −227.8 W export, NOMINAL).</sub></td>
+    <td width="50%"><img src="reports/screenshots/02_command_centre_city.jpg" alt="Command Centre City" width="100%" /><br /><sub><b>Command Centre (<code>CITY</code>)</b> — solar farm, substation, LiFePO₄ BESS containers, catenary distribution, and urban load district.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/03_forecast_pv_5min.jpg" alt="Forecast Studio PV" width="100%" /><br /><sub><b>Forecast Studio (<code>pv_w</code>, +5 min)</b> — locked-test predictions with 90% split-conformal intervals.</sub></td>
-    <td width="50%"><img src="reports/screenshots/04_forecast_load_5min.jpg" alt="Forecast Studio Load" width="100%" /><br /><sub><b>Forecast Studio (<code>load_w</code>, +5 min)</b> — whole-building load forecast and calibrated uncertainty band.</sub></td>
+    <td width="50%"><img src="reports/screenshots/03_command_centre_flow.jpg" alt="Command Centre Flow" width="100%" /><br /><sub><b>Command Centre (<code>FLOW</code>)</b> — animated SVG power-flow diagram following the binding sign convention (<code>N = Load − PV</code>, <code>G = N − B</code>).</sub></td>
+    <td width="50%"><img src="reports/screenshots/04_environment_drawer.jpg" alt="Environment Drawer" width="100%" /><br /><sub><b>Environment &amp; Weather Drawer</b> — Chennai, India defaults, weather presets, Visual Preview toggle, battery/grid/load settings, and live stream delay.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/05_forecast_net_demand_5min.jpg" alt="Forecast Studio Net Demand" width="100%" /><br /><sub><b>Forecast Studio (<code>net_demand_w</code>, +5 min)</b> — direct net-demand forecast model.</sub></td>
-    <td width="50%"><img src="reports/screenshots/06_energy_control.jpg" alt="Energy Control" width="100%" /><br /><sub><b>Energy Control</b> — requested vs applied <code>B_t</code>, SOC bounds, grid ramp trace, throughput, and step audit log.</sub></td>
+    <td width="50%"><img src="reports/screenshots/05_environment_and_parameters.jpg" alt="Environment & Parameters" width="100%" /><br /><sub><b>Environment Controls &amp; Parameters</b> — full-width parameter controls above collapsible Input and Output telemetry tables.</sub></td>
+    <td width="50%"><img src="reports/screenshots/06_live_energy_scene.jpg" alt="Live Energy Scene" width="100%" /><br /><sub><b>Live Energy Scene</b> — infrastructure camera presets and Asset Telemetry Inspector (PV 279.03 W, GHI 774.0 W/m², Fc h+1 258.9 [244.6, 273.2] W, <code>gru_pv_w_v1</code>).</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/07_simulator_twin.jpg" alt="Simulator / Twin" width="100%" /><br /><sub><b>Simulator / Twin</b> — seeded scenario and historical replay launcher with timeline scrubber and error-block controls.</sub></td>
-    <td width="50%"><img src="reports/screenshots/08_deficit_demand_response.jpg" alt="Deficit & DR" width="100%" /><br /><sub><b>Deficit &amp; DR</b> — deadline-aware flexible pump scheduling (<code>pump_01</code>) and deficit horizon tracking.</sub></td>
+    <td width="50%"><img src="reports/screenshots/07_simulator_twin.jpg" alt="Simulator / Twin" width="100%" /><br /><sub><b>Simulator / Twin</b> — reproducible launcher with <code>scenario_risk</code>, causal <code>regime</code> error-block mode, optional throughput budget, and timeline playback.</sub></td>
+    <td width="50%"><img src="reports/screenshots/08_forecast_studio.jpg" alt="Forecast Studio" width="100%" /><br /><sub><b>Forecast Studio (<code>pv_w</code>, +5 min)</b> — locked-test curve with 90% split-conformal band, horizon error bars, and full model ladder comparison table.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/09_fault_monitor.jpg" alt="Fault Monitor" width="100%" /><br /><sub><b>Fault Monitor</b> — sensor validation flags, hysteresis recovery streak, and false-alarm tracking.</sub></td>
-    <td width="50%"><img src="reports/screenshots/10_experiments.jpg" alt="Experiments" width="100%" /><br /><sub><b>Experiments</b> — 14-day paired comparison charts, daily metrics, ablations, and agent latencies.</sub></td>
+    <td width="50%"><img src="reports/screenshots/09_energy_control_power_weather.jpg" alt="Energy Control Power & Weather" width="100%" /><br /><sub><b>Energy Control (Power &amp; Weather)</b> — terminal SOC gauge, PV generation, building demand, observed NIST irradiance, and honest <code>Unavailable</code> cloud cover.</sub></td>
+    <td width="50%"><img src="reports/screenshots/10_energy_control_dispatch_soc.jpg" alt="Energy Control Dispatch & SOC" width="100%" /><br /><sub><b>Energy Control (Dispatch &amp; SOC)</b> — net demand, simulated grid exchange, requested vs applied battery dispatch, and SOC bounds.</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="reports/screenshots/11_data_and_models.jpg" alt="Data & Models" width="100%" /><br /><sub><b>Data &amp; Models</b> — NIST NZERTF Year 2 audit metadata, checksums, and CUDA-trained GRU registry.</sub></td>
-    <td width="50%"><img src="reports/screenshots/12_system_hardware.jpg" alt="System / Hardware" width="100%" /><br /><sub><b>System / Hardware</b> — local API health, GPU runtime, disconnected ESP32 status, and NDJSON contract.</sub></td>
+    <td colspan="2" align="center"><img src="reports/screenshots/11_energy_control_energy_ramp.jpg" alt="Energy Control Energy & Ramp" width="72%" /><br /><sub><b>Energy Control (Energy, Ramp &amp; Audit)</b> — battery energy &amp; reserve band, cumulative energy integral, 1-min grid ramp trace, and step decision audit log.</sub></td>
   </tr>
 </table>
 
-*Also included in the web app (added after the captures above): **Conference Lab** (`#validation`) for the 14-day matched-budget validation suite and mechanism traces, and a **Presenter** toggle in the top bar that swaps to a 4-tab plain-English walkthrough (`Right Now`, `Try It Yourself`, `What Happened`, `Extra Features`).*
+*Additional pages available in the live sidebar: **Deficit & DR**, **Fault Monitor**, **Experiments**, **Conference Lab** (`#validation`), **Data & Models**, **System / Hardware**, and the top-bar 4-tab **Presenter** dashboard.*
 
 ---
 
@@ -389,7 +388,7 @@ frontend/               React 18, TypeScript, Vite, Tailwind, Three.js, Recharts
 reports/
   figures/              19 publication/patent figures
   validation/figures/   7 conference validation figures
-  screenshots/          12 live dashboard captures
+  screenshots/          11 live dashboard captures
   final/                Word reports (academic, validation addendum, hardware guide) & tables
 src/microgrid/          Python package (data, forecast, plant, control, agents, faults, scheduling, api, reporting)
 tests/                  39 unit & integration tests + offline CSV fixture
