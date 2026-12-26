@@ -428,8 +428,8 @@ Vel Tech Rangarajan Dr. Sagunthala R&D Institute of Science and Technology
 | # | Name | Role |
 |---|------|------|
 | 1 | Sarguru Marudanayagam Manickamoorthy | Author |
-| 2 | Tarun K | Co-author |
-| 3 | N U PHERARIVALAN | Co-author |
+| 2 | Tarun K | Author |
+| 3 | N U PHERARIVALAN | Author |
 | 4 | Dr. T. Vaishnavi | Author (Faculty) |
 
 Machine-readable archive and citation metadata live in [.zenodo.json](.zenodo.json) and [CITATION.cff](CITATION.cff).
