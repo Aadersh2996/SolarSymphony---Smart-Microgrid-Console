@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
+  ComposedChart,
   LineChart,
   Line,
   AreaChart,
@@ -290,14 +291,14 @@ export const ControlPage: React.FC<Props> = ({ activeRun, manifest, steps, metri
 
         {showBatt && (
           <>
-            <ChartFrame title="Battery Dispatch" subtitle="Requested vs applied B_t (B > 0 discharge)" source="Controller vs Plant" runStatus={statusLabel} height={235}>
+            <ChartFrame title="Battery Dispatch" subtitle="Requested vs applied B_t (B > 0 discharge)" source="Controller vs Plant" runStatus={statusLabel} height={245}>
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+                <LineChart data={data} margin={{ top: 8, right: 8, left: 6, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={cp.grid} />
-                  <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
+                  <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -12, fontSize: 10, fill: cp.label }} />
                   <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={54} label={{ value: 'Power (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                   <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-                  <Legend wrapperStyle={cp.legendStyle} />
+                  <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                   <ReferenceLine y={0} stroke={cp.axis} />
                   <Line type="stepAfter" dataKey="req" name="Requested B (W)" stroke={cp.batteryReq} dot={false} strokeDasharray="4 2" isAnimationActive={false} />
                   <Line type="stepAfter" dataKey="app" name="Applied B (W)" stroke={cp.battery} dot={false} strokeWidth={1.75} isAnimationActive={false} />
@@ -319,34 +320,34 @@ export const ControlPage: React.FC<Props> = ({ activeRun, manifest, steps, metri
               </ResponsiveContainer>
             </ChartFrame>
 
-            <ChartFrame title="Battery Energy & Reserve Band" subtitle={`Dynamic limits: ${eMin.toFixed(0)}–${eMax.toFixed(0)} Wh (${capWh.toFixed(0)} Wh cap)`} source="Plant + Reserve" runStatus={statusLabel} height={235}>
+            <ChartFrame title="Battery Energy & Reserve Band" subtitle={`Dynamic limits: ${eMin.toFixed(0)}–${eMax.toFixed(0)} Wh (${capWh.toFixed(0)} Wh cap)`} source="Plant + Reserve" runStatus={statusLabel} height={245}>
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+                <ComposedChart data={data} margin={{ top: 8, right: 8, left: 6, bottom: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={cp.grid} />
-                  <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
-                  <YAxis domain={[Math.max(0, eMin * 0.7), eMax * 1.08]} tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={56} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
+                  <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -12, fontSize: 10, fill: cp.label }} />
+                  <YAxis domain={[Math.floor(Math.max(0, eMin * 0.7)), Math.ceil(eMax * 1.08)]} tickFormatter={(v) => `${Math.round(Number(v))}`} tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={56} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                   <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-                  <Legend wrapperStyle={cp.legendStyle} />
+                  <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                   <ReferenceLine y={eMin} stroke={cp.danger} strokeDasharray="3 3" />
                   <ReferenceLine y={eMax} stroke={cp.danger} strokeDasharray="3 3" />
                   <Line type="monotone" dataKey="resLow" name="Disch. Reserve (Wh)" stroke={cp.pv} dot={false} strokeDasharray="3 2" isAnimationActive={false} />
                   <Line type="monotone" dataKey="resHigh" name="Charge Headroom (Wh)" stroke={cp.gridPower} dot={false} strokeDasharray="3 2" isAnimationActive={false} />
                   <Area type="monotone" dataKey="e" name="Stored Energy (Wh)" stroke={cp.battery} fill={cp.battery} fillOpacity={0.18} isAnimationActive={false} />
-                </AreaChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </ChartFrame>
           </>
         )}
 
         {showEnergy && (
-          <ChartFrame title="Cumulative Energy" subtitle="Running Wh integral over simulation window" source={hasCum ? 'Telemetry Integral' : 'Derived from steps.csv'} runStatus={statusLabel} height={235}>
+          <ChartFrame title="Cumulative Energy" subtitle="Running Wh integral over simulation window" source={hasCum ? 'Telemetry Integral' : 'Derived from steps.csv'} runStatus={statusLabel} height={245}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={data} margin={{ top: 6, right: 8, left: 6, bottom: 18 }}>
+              <LineChart data={data} margin={{ top: 8, right: 8, left: 6, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={cp.grid} />
-                <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
+                <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -12, fontSize: 10, fill: cp.label }} />
                 <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={56} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                 <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-                <Legend wrapperStyle={cp.legendStyle} />
+                <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                 <Line type="monotone" dataKey="cumPv" name="PV (Wh)" stroke={cp.pv} dot={false} strokeWidth={1.65} isAnimationActive={false} />
                 <Line type="monotone" dataKey="cumLoad" name="Load (Wh)" stroke={cp.load} dot={false} strokeWidth={1.65} isAnimationActive={false} />
                 <Line type="monotone" dataKey="cumImp" name="Grid Import (Wh)" stroke={cp.danger} dot={false} strokeWidth={1.4} isAnimationActive={false} />

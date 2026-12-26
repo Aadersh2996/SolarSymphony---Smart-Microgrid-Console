@@ -629,10 +629,10 @@ export const OverviewPage: React.FC<Props> = ({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartSlice} margin={{ top: 6, right: 8, left: 4, bottom: 26 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={cp.grid} />
-                <XAxis dataKey="t" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Step (1-min)', position: 'insideBottom', offset: -6, fontSize: 10, fill: cp.label }} />
+                <XAxis dataKey="t" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Step (1-min)', position: 'insideBottom', offset: -12, fontSize: 10, fill: cp.label }} />
                 <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={48} label={{ value: 'W', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                 <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-                <Legend wrapperStyle={{ ...cp.legendStyle, paddingTop: 14 }} />
+                <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                 <Area type="monotone" dataKey="pv" name="PV (W)" stroke={cp.pv} fill={cp.pv} fillOpacity={0.16} strokeWidth={1.7} isAnimationActive={false} />
                 <Area type="monotone" dataKey="load" name="Load (W)" stroke={cp.load} fill={cp.load} fillOpacity={0.12} strokeWidth={1.7} isAnimationActive={false} />
                 <Area type="monotone" dataKey="grid" name="Grid (W)" stroke={cp.battery} fill="none" strokeWidth={1.45} strokeDasharray="4 2" isAnimationActive={false} />

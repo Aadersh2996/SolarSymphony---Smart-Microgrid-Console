@@ -143,7 +143,7 @@ export const FaultsPage: React.FC<Props> = ({
             <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
             <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={46} domain={[0, 1.2]} ticks={[0, 1]} label={{ value: 'State (0/1)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
             <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-            <Legend wrapperStyle={cp.legendStyle} />
+            <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
             <Area type="stepAfter" dataKey="degraded" name="Degraded Mode (0/1)" stroke={cp.danger} fill={cp.danger} fillOpacity={0.24} isAnimationActive={false} />
             <Area type="stepAfter" dataKey="faultFlag" name="Active Flag (0/1)" stroke={cp.pv} fill={cp.pv} fillOpacity={0.22} isAnimationActive={false} />
           </AreaChart>

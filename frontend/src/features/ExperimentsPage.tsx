@@ -116,7 +116,7 @@ export const ExperimentsPage: React.FC<Props> = ({ dark }) => {
               <XAxis dataKey="controller" tick={{ fontSize: 9, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Controller policy', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
               <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={58} label={{ value: 'Energy (Wh)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
               <Tooltip contentStyle={cp.tooltipStyle} cursor={{ fill: dark ? 'rgba(16,185,129,0.08)' : 'rgba(5,150,105,0.06)' }} />
-              <Legend wrapperStyle={cp.legendStyle} />
+              <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
               <Bar dataKey="throughput" name="Throughput (Wh)" fill={cp.battery} radius={[5, 5, 0, 0]} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>

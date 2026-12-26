@@ -106,7 +106,7 @@ export const DemandResponsePage: React.FC<Props> = ({
             <XAxis dataKey="step" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Time step (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
             <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={54} domain={[0, hasAnySignal ? 'auto' : 50]} label={{ value: 'Power (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
             <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-            <Legend wrapperStyle={cp.legendStyle} />
+            <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
             <Area type="monotone" dataKey="deficitW" name="Projected Deficit Peak (W)" stroke={cp.danger} fill={cp.danger} fillOpacity={0.18} isAnimationActive={false} />
             <Area type="stepAfter" dataKey="flexW" name="Active Flexible Load (W)" stroke={cp.battery} fill={cp.battery} fillOpacity={0.28} isAnimationActive={false} />
             <Area type="stepAfter" dataKey="deferred" name="Task Deferred (flag)" stroke={cp.pv} fill={cp.pv} fillOpacity={0.2} isAnimationActive={false} />

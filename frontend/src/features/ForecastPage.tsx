@@ -133,7 +133,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
                 <XAxis dataKey="t" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} minTickGap={24} label={{ value: 'Time (UTC)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
                 <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={54} label={{ value: 'Power (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                 <Tooltip contentStyle={cp.tooltipStyle} cursor={cp.cursorStyle} />
-                <Legend wrapperStyle={cp.legendStyle} />
+                <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                 <Area type="monotone" dataKey="band" name="90% Interval (W)" stroke="none" fill={cp.gridPower} fillOpacity={0.2} isAnimationActive={false} />
                 <Line type="monotone" dataKey="actual" name="Actual (W)" stroke={cp.pv} dot={false} strokeWidth={1.85} isAnimationActive={false} />
                 <Line type="monotone" dataKey="pred" name="Predicted (W)" stroke={cp.gridPower} dot={false} strokeWidth={1.6} strokeDasharray="5 2" isAnimationActive={false} />
@@ -157,7 +157,7 @@ export const ForecastPage: React.FC<Props> = ({ dark }) => {
                 <XAxis dataKey="horizon" tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} label={{ value: 'Forecast horizon (min)', position: 'insideBottom', offset: -10, fontSize: 10, fill: cp.label }} />
                 <YAxis tick={{ fontSize: 10, fill: cp.axis }} stroke={cp.axis} width={50} label={{ value: 'Error (W)', angle: -90, position: 'insideLeft', fontSize: 10, fill: cp.label }} />
                 <Tooltip contentStyle={cp.tooltipStyle} cursor={{ fill: dark ? 'rgba(34,211,238,0.08)' : 'rgba(2,132,199,0.06)' }} />
-                <Legend wrapperStyle={cp.legendStyle} />
+                <Legend verticalAlign="top" height={24} wrapperStyle={{ ...cp.legendStyle, paddingTop: 0 }} />
                 <Bar dataKey="mae" name="MAE (W)" fill={cp.battery} radius={[5, 5, 0, 0]} isAnimationActive={false} />
                 <Bar dataKey="rmse" name="RMSE (W)" fill={cp.pv} radius={[5, 5, 0, 0]} isAnimationActive={false} />
               </BarChart>
